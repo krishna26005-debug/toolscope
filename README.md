@@ -8,8 +8,8 @@ ToolScope runs a tool-using agent in a **fictional customer-support environment*
 | | |
 |---|---|
 | Public demo | none (not deployed). See `docs/DEPLOYMENT.md` |
-| GitHub | not published (repository is local, uncommitted) |
-| Tests | 141 backend tests passed locally (`python -m pytest`) · 10 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: configured, **not yet run** · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
+| GitHub | https://github.com/krishna26005-debug/toolscope |
+| Tests | 141 backend tests passed locally (`python -m pytest`) · 10 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: passing on `main` (tests, offline benchmark smoke, benchmark-sync check; run 2026-12-16) · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
 
 ![Overview](docs/screenshots/dashboard/overview.png)
 
