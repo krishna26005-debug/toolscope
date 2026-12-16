@@ -1,0 +1,17 @@
+.git
+.env
+.env.*
+!.env.example
+__pycache__
+*.pyc
+.pytest_cache
+data/toolscope.db
+reports/live_usage_log.jsonl
+docs/screenshots
+tests
+frontend/node_modules
+frontend/.next
+.tools
+frontend/.env*
+!frontend/.env.example
+_old_frontend_delete_me

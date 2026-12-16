@@ -1,0 +1,13 @@
+{
+  "_meta": {"note": "FICTIONAL DATA. All people, emails and orders are invented for the ToolScope demo.", "version": "data-v1"},
+  "customers": [
+    {"customer_id": "C-201", "name": "Maya Lindqvist", "email": "maya.l@example.test", "tier": "standard", "order_ids": ["1042"]},
+    {"customer_id": "C-202", "name": "Tomas Okafor", "email": "tomas.o@example.test", "tier": "gold", "order_ids": ["1043"]},
+    {"customer_id": "C-203", "name": "Lena Brandt", "email": "lena.b@example.test", "tier": "standard", "order_ids": ["1044", "1045"]},
+    {"customer_id": "C-204", "name": "Ravi Menon", "email": "ravi.m@example.test", "tier": "standard", "order_ids": ["1046", "1047"]},
+    {"customer_id": "C-205", "name": "Sofia Alvarez", "email": "sofia.a@example.test", "tier": "gold", "order_ids": ["1048", "1049"]},
+    {"customer_id": "C-206", "name": "Jonas Weber", "email": "jonas.w@example.test", "tier": "standard", "order_ids": ["1050"]},
+    {"customer_id": "C-207", "name": "Aiko Tanaka", "email": "aiko.t@example.test", "tier": "standard", "order_ids": ["1051", "1052"]},
+    {"customer_id": "C-208", "name": "Priya Nair", "email": "priya.n@example.test", "tier": "gold", "order_ids": ["1053", "1054"]}
+  ]
+}

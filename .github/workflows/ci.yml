@@ -1,0 +1,25 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      # No API key is configured here: every Gemini test uses a mocked client and consumes zero quota.
+      - name: Unit, security, API and UI tests
+        run: python -m pytest
+      - name: Offline benchmark smoke (deterministic simulation, no network)
+        run: |
+          python scripts/run_benchmark.py --agent baseline --split dev
+          python scripts/run_benchmark.py --agent enhanced --split dev
+      - name: Benchmark files are in sync with the generator
+        run: |
+          python scripts/build_benchmark.py
+          git diff --exit-code benchmarks/ || (echo "benchmarks/ out of date: run scripts/build_benchmark.py" && exit 1)

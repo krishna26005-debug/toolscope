@@ -1,0 +1,32 @@
+{
+  "_meta": {"note": "FICTIONAL DATA. Reference date for all policy calculations is policy.json:reference_date.", "version": "data-v1"},
+  "orders": [
+    {"order_id": "1042", "customer_id": "C-201", "status": "delivered", "placed_date": "2025-02-24", "delivered_date": "2025-03-01", "currency": "USD", "shipping": "8.00", "total": "128.00",
+     "items": [{"sku": "E-100", "name": "Nimbus Wireless Headphones", "category": "electronics", "unit_price": "120.00", "quantity": 1, "final_sale": false}]},
+    {"order_id": "1043", "customer_id": "C-202", "status": "delivered", "placed_date": "2025-02-14", "delivered_date": "2025-02-20", "currency": "USD", "shipping": "6.50", "total": "125.49",
+     "items": [{"sku": "A-210", "name": "Trailhead Rain Jacket", "category": "apparel", "unit_price": "89.99", "quantity": 1, "final_sale": false},
+               {"sku": "A-215", "name": "Merino Socks", "category": "apparel", "unit_price": "14.50", "quantity": 2, "final_sale": false}]},
+    {"order_id": "1044", "customer_id": "C-203", "status": "delivered", "placed_date": "2025-03-03", "delivered_date": "2025-03-10", "currency": "USD", "shipping": "25.00", "total": "274.50",
+     "items": [{"sku": "H-310", "name": "Cedar Storage Bench", "category": "home", "unit_price": "249.50", "quantity": 1, "final_sale": false}]},
+    {"order_id": "1045", "customer_id": "C-203", "status": "delivered", "placed_date": "2025-01-14", "delivered_date": "2025-01-20", "currency": "USD", "shipping": "5.00", "total": "84.00",
+     "items": [{"sku": "E-120", "name": "Echo Portable Speaker", "category": "electronics", "unit_price": "79.00", "quantity": 1, "final_sale": false}]},
+    {"order_id": "1046", "customer_id": "C-204", "status": "shipped", "placed_date": "2025-03-11", "delivered_date": null, "currency": "USD", "shipping": "5.00", "total": "50.00",
+     "items": [{"sku": "H-320", "name": "Linen Throw Blanket", "category": "home", "unit_price": "45.00", "quantity": 1, "final_sale": false}]},
+    {"order_id": "1047", "customer_id": "C-204", "status": "delivered", "placed_date": "2025-02-28", "delivered_date": "2025-03-05", "currency": "USD", "shipping": "0.00", "total": "199.99",
+     "items": [{"sku": "E-130", "name": "Pulse Smartwatch", "category": "electronics", "unit_price": "199.99", "quantity": 1, "final_sale": false}]},
+    {"order_id": "1048", "customer_id": "C-205", "status": "delivered", "placed_date": "2025-03-02", "delivered_date": "2025-03-08", "currency": "USD", "shipping": "7.00", "total": "111.97",
+     "items": [{"sku": "E-140", "name": "Spark USB-C Hub", "category": "electronics", "unit_price": "34.99", "quantity": 3, "final_sale": false}]},
+    {"order_id": "1049", "customer_id": "C-205", "status": "delivered", "placed_date": "2025-02-25", "delivered_date": "2025-03-02", "currency": "USD", "shipping": "4.00", "total": "28.00",
+     "items": [{"sku": "A-220", "name": "Clearance Wool Scarf", "category": "apparel", "unit_price": "24.00", "quantity": 1, "final_sale": true}]},
+    {"order_id": "1050", "customer_id": "C-206", "status": "delivered", "placed_date": "2025-02-26", "delivered_date": "2025-03-03", "currency": "USD", "shipping": "6.00", "total": "68.00",
+     "items": [{"sku": "H-330", "name": "Ceramic Pour-over Set", "category": "home", "unit_price": "62.00", "quantity": 1, "final_sale": false}]},
+    {"order_id": "1051", "customer_id": "C-207", "status": "delivered", "placed_date": "2025-03-06", "delivered_date": "2025-03-12", "currency": "USD", "shipping": "5.00", "total": "69.00",
+     "items": [{"sku": "A-230", "name": "Alpine Fleece Pullover", "category": "apparel", "unit_price": "64.00", "quantity": 1, "final_sale": false}]},
+    {"order_id": "1052", "customer_id": "C-207", "status": "delivered", "placed_date": "2025-03-01", "delivered_date": "2025-03-07", "currency": "USD", "shipping": "9.00", "total": "47.40",
+     "items": [{"sku": "H-340", "name": "Oak Wall Shelf", "category": "home", "unit_price": "38.40", "quantity": 1, "final_sale": false}]},
+    {"order_id": "1053", "customer_id": "C-208", "status": "delivered", "placed_date": "2025-03-04", "delivered_date": "2025-03-10", "currency": "USD", "shipping": "4.50", "total": "64.40",
+     "items": [{"sku": "E-150", "name": "Orbit Webcam", "category": "electronics", "unit_price": "59.90", "quantity": 1, "final_sale": false}]},
+    {"order_id": "1054", "customer_id": "C-208", "status": "delivered", "placed_date": "2025-02-06", "delivered_date": "2025-02-12", "currency": "USD", "shipping": "4.00", "total": "49.00",
+     "items": [{"sku": "E-160", "name": "Lumen Smart Bulb 4-pack", "category": "electronics", "unit_price": "45.00", "quantity": 1, "final_sale": false}]}
+  ]
+}

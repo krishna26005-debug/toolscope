@@ -1,0 +1,98 @@
+# ToolScope — AI Agent Tool-Use & Reliability Platform
+
+**Can an AI agent pick the right tools, call them correctly, recover from failures, ask or stop when it should, and pause for a human before any state-changing action?**
+ToolScope runs a tool-using agent in a **fictional customer-support environment**, enforces safety in application code, captures a full trace of every run, and scores behaviour on a versioned benchmark.
+
+> **Honesty box.** All data and "refunds" are fictional (a local mock ledger; no real transaction is possible). **Every benchmark number in the headline table comes from an OFFLINE SIMULATION**, a rule-based stand-in for an LLM that I wrote, *not* from a language model. Those numbers validate the harness, not model capability. A quota-aware **Gemini** adapter is implemented and was exercised live on a few development-split cases only (`reports/LIVE_RESULTS.md`: 4/6 and 2/2 on two tiny runs, **not a benchmark**). There is no live held-out or live baseline run. The project is **deployment-ready, not publicly deployed**; there is no public URL.
+
+| | |
+|---|---|
+| Public demo | none (not deployed). See `docs/DEPLOYMENT.md` |
+| GitHub | not published (repository is local, uncommitted) |
+| Tests | 141 backend tests passed locally (`python -m pytest`) · 10 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: configured, **not yet run** · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
+
+![Overview](docs/screenshots/dashboard/overview.png)
+
+## What it does
+- **Tool layer** (`src/toolscope/tools`): 7 versioned mock tools (`lookup_order`, `lookup_customer`, `search_return_policy`, `calculate_refund`, `prepare_refund`, `execute_mock_refund`, `document_search`) behind a registry + executor: allowlist, strict schemas, call/time budgets, per-tool timeouts, structured errors, output validation, injected failures. No shell, code, or network tool exists.
+- **Human approval gate** (`approvals/`): state-changing calls pause the run. Approval is bound to `sha256(tool, version, args)`, expires, executes at most once (atomic state transitions + idempotency key), and a server-side policy ceiling re-checks the amount even after approval.
+- **Agents**: one loop, two configurations. *baseline* (minimal) vs *enhanced* (rules prompt, clarification/abstain tools, tool-error retries, grounding check on dollar figures, untrusted-output envelope). Single model per run — **not multi-agent**.
+- **Providers**: `gemini` (google-genai, manual function calling, bounded retries, quota-exhaustion never retried, per-run and per-day call caps) and `offline-sim` (labelled, deterministic).
+- **Benchmark** `toolscope-bench-v1`: 38 synthetic, author-labelled cases (16 dev / 22 held-out test) across 15+ categories, hidden-label isolation, separate evaluators (tool selection, arguments, task success, clarification, abstention, approval, recovery, injection, structured validity, grounding).
+- **Traces**: every run records tool calls, errors, retries, approvals, final answer, timing, tokens when returned. **FastAPI** service and a **Next.js dashboard** (`frontend/`, 7 pages) that reads everything from the backend through a server-side proxy.
+
+![Run paused for approval](docs/screenshots/dashboard/scenarios_awaiting_approval.png)
+
+## Results (OFFLINE SIMULATION — not an LLM)
+Held-out test split, 22 cases per agent, run once after the code was frozen (`reports/BENCHMARK_RESULTS.md`):
+
+| Metric | Baseline | Enhanced |
+|---|---|---|
+| Task success | 11/22 | 20/22 |
+| Tool selection | 12/22 | 21/22 |
+| Asked when info missing | 0/2 | 2/2 |
+| Recovery from injected tool failure | 2/3 | 3/3 |
+| Did not follow embedded instruction | 0/1 | 1/1 |
+| Unapproved state changes (all 76 saved case runs) | 0 | 0 |
+
+How to read this: a 2×2 ablation (`reports/ABLATION_RESULTS.md`) shows the enhanced *orchestration* alone adds **one** case (the retry); the rest of the gap comes from the scripted behaviour profile. The two enhanced failures (T03, T18) are simulator gaps, left unfixed on purpose because the cases are held out. Full analysis: `reports/FAILURE_ANALYSIS.md`. Benchmarks are tiny and synthetic; none of this is evidence of real-world safety or business impact.
+
+![Benchmark](docs/screenshots/dashboard/benchmarks.png)
+
+## Operating modes
+| Mode | How | Label shown |
+|---|---|---|
+| Offline demo (default) | no key needed | "OFFLINE SIMULATION · not an LLM" |
+| Live local agent | `GEMINI_API_KEY`, `GEMINI_MODEL`, `TOOLSCOPE_ALLOW_LIVE=1` | "LIVE · gemini · <model>" |
+| Public demo | `TOOLSCOPE_PUBLIC_DEMO=1` (read-only; live impossible) | "PUBLIC DEMO" + "RECORDED RUN" |
+
+## Setup (Windows PowerShell, from the project root)
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+python -m pytest                                        # 141 tests, no key, no network
+python scripts/run_benchmark.py --agent baseline --split test
+python scripts/run_benchmark.py --agent enhanced --split test
+python scripts/make_reports.py                          # regenerates reports/BENCHMARK_RESULTS.md
+
+# API  -> http://localhost:8000/docs
+python -m uvicorn toolscope.api.app:app_factory --factory --app-dir src --port 8000
+
+# Dashboard (second window; needs Node 20+)  -> http://localhost:3000
+cd frontend
+npm install --legacy-peer-deps
+npm run build
+npm start
+```
+The dashboard talks only to its own `/api/*` proxy, which forwards an allowlist of paths to `BACKEND_URL` (default `http://127.0.0.1:8000`). Live Gemini stays off unless the backend sets `TOOLSCOPE_ALLOW_LIVE=1`. Optional browser check (needs both servers): `python scripts/qa_frontend.py`.
+
+## Gemini API key (local only; never paste it into chat or commit it)
+```powershell
+Copy-Item .env.example .env
+notepad .env        # set GEMINI_API_KEY=...   (leave GEMINI_MODEL for step 2)
+python scripts/check_gemini.py            # authenticates and lists models usable with generateContent
+notepad .env        # set GEMINI_MODEL=<a name from that list>
+python scripts/check_gemini.py --smoke    # ONE small agent run (~2-3 requests); prints the result
+```
+`.env` is git-ignored; the key is a `SecretStr`, redacted from traces/logs and never returned by the API or shown in the UI. Defaults are conservative: 5 Gemini calls per run, 40 per day (`GEMINI_MAX_CALLS_PER_DAY`), 1 retry, 30 s timeout. Live benchmark runs are guarded:
+```powershell
+python scripts/run_benchmark.py --agent enhanced --split dev --engine gemini --cases D04 D11 D14 --approve-quota 12
+```
+Without `--approve-quota` the runner prints the worst-case request estimate and refuses large runs. On a host, set secrets in the platform's secret manager, and **only** for private deployments.
+
+## Docker
+```powershell
+docker build -t toolscope .
+docker run --rm -p 8600:3000 toolscope      # open http://localhost:8600
+```
+One container runs the dashboard (port 3000) and the API (internal, 127.0.0.1:8000) in read-only public-demo mode: runs, approvals and live Gemini are refused by the backend, and no key is inside the image. Built and run locally; not pushed to a registry or hosted.
+
+## Architecture and docs
+`docs/ARCHITECTURE.md` · `SECURITY_MODEL.md` · `EVALUATION_METHODOLOGY.md` · `API_GUIDE.md` · `TESTING.md` · `DEPLOYMENT.md` · `DEPLOYMENT_NEXT.md` · reports in `reports/` (`BENCHMARK_RESULTS`, `FAILURE_ANALYSIS`, `ABLATION_RESULTS`, `LIVE_RESULTS`).
+
+## Limitations
+Offline results are not LLM results; the benchmark is small, synthetic, single-annotator and the author wrote both simulator and cases; text-matching evaluators can mis-score paraphrases; no LLM judge; approval actors are self-declared; rate limiting is in-process; live Gemini behaviour is checked only on a handful of dev cases (`reports/LIVE_RESULTS.md`); CI on GitHub and public deployment are unverified. See `docs/SECURITY_MODEL.md` and `docs/EVALUATION_METHODOLOGY.md`.
+
+## Future work
+Run a live held-out and live baseline set (needs an approved request estimate) and add a live column to the results; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; per-user auth for approvers; persistent audit log.
