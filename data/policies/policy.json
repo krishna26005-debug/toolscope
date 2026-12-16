@@ -1,0 +1,13 @@
+{
+  "version": "policy-v1",
+  "reference_date": "2025-03-15",
+  "currency": "USD",
+  "rounding": "ROUND_HALF_UP to 0.01 applied to the fee; refund = item_total - fee; shipping is never refunded",
+  "categories": {
+    "electronics": {"window_days": 30, "fee_percent": "15", "flat_fee": "0.00", "source_doc": "policy-electronics"},
+    "apparel": {"window_days": 45, "fee_percent": "0", "flat_fee": "5.00", "source_doc": "policy-apparel"},
+    "home": {"window_days": 30, "fee_percent": "10", "flat_fee": "0.00", "source_doc": "policy-home"}
+  },
+  "defective_fee_waived": true,
+  "final_sale_returnable": false
+}

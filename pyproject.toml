@@ -1,0 +1,10 @@
+[project]
+name = "toolscope"
+version = "0.1.0"
+description = "ToolScope: AI agent tool-use and reliability evaluation platform (mock customer-support environment)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
