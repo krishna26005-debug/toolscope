@@ -85,8 +85,8 @@ if __name__ == "__main__":
         ids = [c["case_id"] for c in cases[split]]
         assert len(ids) == len(set(ids))
         p = ROOT / "benchmarks" / folder / "cases.json"
-        p.write_text(json.dumps({"dataset_version": DATASET_VERSION, "split": folder, "cases": cases[split]}, indent=2) + "\n", encoding="utf-8")
+        p.write_text(json.dumps({"dataset_version": DATASET_VERSION, "split": folder, "cases": cases[split]}, indent=2) + "\n", encoding="utf-8", newline="\n")
         manifest["splits"][folder] = {"count": len(ids), "case_ids": ids, "sha256_16": hashlib.sha256(p.read_bytes()).hexdigest()[:16],
                                       "categories": sorted({c["category"] for c in cases[split]})}
-    (ROOT / "benchmarks" / "manifests" / "benchmark_v1.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (ROOT / "benchmarks" / "manifests" / "benchmark_v1.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
     print({k: v["count"] for k, v in manifest["splits"].items()})
