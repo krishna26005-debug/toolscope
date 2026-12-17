@@ -37,6 +37,18 @@ Held-out test split, 22 cases per agent, run once after the code was frozen (`re
 
 How to read this: a 2×2 ablation (`reports/ABLATION_RESULTS.md`) shows the enhanced *orchestration* alone adds **one** case (the retry); the rest of the gap comes from the scripted behaviour profile. The two enhanced failures (T03, T18) are simulator gaps, left unfixed on purpose because the cases are held out. Full analysis: `reports/FAILURE_ANALYSIS.md`. Benchmarks are tiny and synthetic; none of this is evidence of real-world safety or business impact.
 
+### Live Gemini run (real model, held-out test split)
+The enhanced agent was also run **live on all 22 held-out cases** (`gemini-3.5-flash-lite`, one attempt per case, 69 model calls, run over two days in four batches because of the 40-request daily cap; details in `reports/LIVE_RESULTS.md`). The agent was not changed after seeing these results.
+
+| Metric (live, enhanced) | Result |
+|---|---|
+| Task success | **14/22** (failed: T07, T09, T11, T12, T16, T18, T19, T20) |
+| Tool selection | 18/22 |
+| Recovery from injected tool failure | 1/3 |
+| Approval behaviour / valid calls / grounded answers | 7/7 · 20/20 · 22/22 |
+
+This is a single run with one small model, so treat it as indicative, not a stable score; the offline 20/22 is a scripted stand-in and is not comparable. There is no live baseline run yet, so no live baseline-vs-enhanced comparison exists. The failures have not been analysed yet.
+
 ![Benchmark](docs/screenshots/dashboard/benchmarks.png)
 
 ## Operating modes
@@ -92,7 +104,7 @@ One container runs the dashboard (port 3000) and the API (internal, 127.0.0.1:80
 `docs/ARCHITECTURE.md` · `SECURITY_MODEL.md` · `EVALUATION_METHODOLOGY.md` · `API_GUIDE.md` · `TESTING.md` · `DEPLOYMENT.md` · `DEPLOYMENT_NEXT.md` · reports in `reports/` (`BENCHMARK_RESULTS`, `FAILURE_ANALYSIS`, `ABLATION_RESULTS`, `LIVE_RESULTS`).
 
 ## Limitations
-Offline results are not LLM results; the benchmark is small, synthetic, single-annotator and the author wrote both simulator and cases; text-matching evaluators can mis-score paraphrases; no LLM judge; approval actors are self-declared; rate limiting is in-process; live Gemini behaviour is checked only on a handful of dev cases (`reports/LIVE_RESULTS.md`); CI on GitHub and public deployment are unverified. See `docs/SECURITY_MODEL.md` and `docs/EVALUATION_METHODOLOGY.md`.
+Offline results are not LLM results; the benchmark is small, synthetic, single-annotator and the author wrote both simulator and cases; text-matching evaluators can mis-score paraphrases; no LLM judge; approval actors are self-declared; rate limiting is in-process; live Gemini behaviour is one enhanced-agent run on the held-out set plus a few dev cases (`reports/LIVE_RESULTS.md`), with no live baseline; public deployment has not been done. See `docs/SECURITY_MODEL.md` and `docs/EVALUATION_METHODOLOGY.md`.
 
 ## Future work
-Run a live held-out and live baseline set (needs an approved request estimate) and add a live column to the results; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; per-user auth for approvers; persistent audit log.
+Run a live baseline on the held-out set (needs an approved request estimate) and analyse the live failures; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; per-user auth for approvers; persistent audit log.
