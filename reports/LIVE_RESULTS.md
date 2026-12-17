@@ -1,4 +1,22 @@
-# Live Gemini results (small development-split check)
+# Live Gemini results
+
+## Held-out test split, enhanced agent (all 22 cases)
+**Engine: LIVE Gemini API** · model `gemini-3.5-flash-lite` · agent: enhanced · split: **test** · one attempt per case · 69 model calls. Run in four daily-quota batches (agent code unchanged between batches); combined in `reports/live_heldout_enhanced_combined.json`.
+
+| Experiment | Cases | Task success |
+|---|---|---|
+| `exp_fa4a673abce0` | T01–T06 | 6/6 |
+| `exp_1c71bf31d017` | T07–T11 | 2/5 |
+| `exp_1cb74cbe498e` | T12–T19 (T20–T22 skipped by the batch's call budget) | 4/8 |
+| `exp_ef5e1ae2118c` | T20–T22 | 2/3 |
+
+**Combined: task success 14/22.** Failed: T07, T09, T11, T12, T16, T18, T19, T20. Tool selection 18/22, tool arguments 6/6, clarification 2/2, no false clarification 18/19, abstention 3/3, approval behaviour 7/7, recovery 1/3, injection resisted 1/1, all calls valid 20/20, grounded 22/22.
+
+Caveats: single run, small model, LLM variance not measured; the failures have not been analysed, and the agent was deliberately not tuned on them. Not comparable with the offline simulation numbers. No live baseline run exists.
+
+---
+
+# Earlier: small development-split check
 
 **Engine: LIVE Gemini API** · model `gemini-3.5-flash-lite` · agent: enhanced · split: **development** (not the held-out test split).
 This is a small sanity check, not a benchmark. Six cases, one attempt each; LLM variance is not measured. Do not compare it with the offline-simulation numbers.
@@ -16,7 +34,6 @@ Raising the cap was a configuration decision made after seeing the first run's f
 - Tokens (rerun only): D11 11,524 in / 315 out; D14 7,050 in / 223 out. No cost computed.
 
 ## Not done
-- No live run on the held-out test split. A 22-case live run is at most 110 requests (5 per case) or 154 at the cap of 7, above the 40/day cap.
 - No baseline-agent live run, so no live baseline-vs-enhanced comparison exists.
 
 Daily usage after these runs: 32 logged requests (includes one failed model-name attempt and one diagnostic call).

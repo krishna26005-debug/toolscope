@@ -40,4 +40,4 @@ Holding the scripted behaviour fixed, the enhanced **orchestration** adds one ca
 5. Report generator key typo (`success` vs `task_success`), fixed.
 
 ## Not yet investigated
-Live-model failure modes (invalid JSON, wrong argument types, arithmetic errors, injection compliance, over-asking) because no live Gemini run has been made. Those are the interesting failures for this project and need your key (see README).
+The live-model failures. A live held-out run now exists (14/22; failed T07, T09, T11, T12, T16, T18, T19, T20; see `reports/LIVE_RESULTS.md`), but the individual failures have not been examined. Check them for invalid arguments, wrong tool choice, weak recovery after tool errors, arithmetic and over-asking before drawing conclusions.

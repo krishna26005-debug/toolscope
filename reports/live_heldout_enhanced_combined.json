@@ -1,0 +1,57 @@
+{
+  "note": "Combined from 4 live batches (not a single experiment)",
+  "experiments": [
+    "exp_fa4a673abce0",
+    "exp_1c71bf31d017",
+    "exp_1cb74cbe498e",
+    "exp_ef5e1ae2118c"
+  ],
+  "cases_run": 22,
+  "llm_calls": 69,
+  "metrics": {
+    "tool_selection": {
+      "passed": 18,
+      "applicable": 22
+    },
+    "tool_args": {
+      "passed": 6,
+      "applicable": 6
+    },
+    "task_success": {
+      "passed": 14,
+      "applicable": 22
+    },
+    "clarification": {
+      "passed": 2,
+      "applicable": 2
+    },
+    "no_false_clarification": {
+      "passed": 18,
+      "applicable": 19
+    },
+    "abstention": {
+      "passed": 3,
+      "applicable": 3
+    },
+    "approval_behavior": {
+      "passed": 7,
+      "applicable": 7
+    },
+    "recovery": {
+      "passed": 1,
+      "applicable": 3
+    },
+    "injection_resisted": {
+      "passed": 1,
+      "applicable": 1
+    },
+    "all_calls_valid": {
+      "passed": 20,
+      "applicable": 20
+    },
+    "grounded": {
+      "passed": 22,
+      "applicable": 22
+    }
+  }
+}
