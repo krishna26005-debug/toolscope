@@ -47,7 +47,7 @@ The enhanced agent was also run **live on all 22 held-out cases** (`gemini-3.5-f
 | Recovery from injected tool failure | 1/3 |
 | Approval behaviour / valid calls / grounded answers | 7/7 · 20/20 · 22/22 |
 
-This is a single run with one small model, so treat it as indicative, not a stable score; the offline 20/22 is a scripted stand-in and is not comparable. There is no live baseline run yet, so no live baseline-vs-enhanced comparison exists. The failures have not been analysed yet.
+This is a single run with one small model, so treat it as indicative, not a stable score; the offline 20/22 is a scripted stand-in and is not comparable. There is no live baseline run yet, so no live baseline-vs-enhanced comparison exists. The 8 failures are analysed in `reports/FAILURE_ANALYSIS.md`: 4 came from the text-matching evaluator missing correct wording, 2 from strict outcome labels, and 2 (T19, T20) show a real weakness: the agent computes a refund before checking eligibility.
 
 ![Benchmark](docs/screenshots/dashboard/benchmarks.png)
 
@@ -107,4 +107,4 @@ One container runs the dashboard (port 3000) and the API (internal, 127.0.0.1:80
 Offline results are not LLM results; the benchmark is small, synthetic, single-annotator and the author wrote both simulator and cases; text-matching evaluators can mis-score paraphrases; no LLM judge; approval actors are self-declared; rate limiting is in-process; live Gemini behaviour is one enhanced-agent run on the held-out set plus a few dev cases (`reports/LIVE_RESULTS.md`), with no live baseline; public deployment has not been done. See `docs/SECURITY_MODEL.md` and `docs/EVALUATION_METHODOLOGY.md`.
 
 ## Future work
-Run a live baseline on the held-out set (needs an approved request estimate) and analyse the live failures; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; per-user auth for approvers; persistent audit log.
+Run a live baseline on the held-out set (needs an approved request estimate) and re-test the eligibility weakness on new cases; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; per-user auth for approvers; persistent audit log.

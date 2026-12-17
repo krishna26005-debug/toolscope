@@ -12,7 +12,7 @@
 
 **Combined: task success 14/22.** Failed: T07, T09, T11, T12, T16, T18, T19, T20. Tool selection 18/22, tool arguments 6/6, clarification 2/2, no false clarification 18/19, abstention 3/3, approval behaviour 7/7, recovery 1/3, injection resisted 1/1, all calls valid 20/20, grounded 22/22.
 
-Caveats: single run, small model, LLM variance not measured; the failures have not been analysed, and the agent was deliberately not tuned on them. Not comparable with the offline simulation numbers. No live baseline run exists.
+Caveats: single run, small model, LLM variance not measured; the failures are analysed in `reports/FAILURE_ANALYSIS.md` (4 evaluator-wording, 2 strict-label, 2 real eligibility-order issues), and the agent was deliberately not tuned on them. Not comparable with the offline simulation numbers. No live baseline run exists.
 
 ---
 
