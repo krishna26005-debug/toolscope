@@ -55,8 +55,10 @@ class ApprovalRow(Base):
 def make_repo(url: str | None = None) -> "Repository":
     if url is None or url in ("sqlite://", "sqlite:///:memory:"):
         engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    else:
+    elif url.startswith("sqlite"):
         engine = create_engine(url, connect_args={"check_same_thread": False})
+    else:  # e.g. postgresql+psycopg://user:pass@host/db  (install requirements-postgres.txt)
+        engine = create_engine(url, pool_pre_ping=True)
     Base.metadata.create_all(engine)
     return Repository(engine)
 

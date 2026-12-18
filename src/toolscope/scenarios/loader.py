@@ -55,7 +55,7 @@ class Case(BaseModel):
 
 
 def split_path(split: str) -> Path:
-    return BENCH_DIR / {"dev": "development", "development": "development", "test": "test"}[split] / "cases.json"
+    return BENCH_DIR / {"dev": "development", "development": "development", "test": "test", "validation": "validation"}[split] / "cases.json"
 
 
 def load_cases(split: str) -> list[Case]:

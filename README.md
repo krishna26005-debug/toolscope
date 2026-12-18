@@ -9,7 +9,7 @@ ToolScope runs a tool-using agent in a **fictional customer-support environment*
 |---|---|
 | Public demo | none (not deployed). See `docs/DEPLOYMENT.md` |
 | GitHub | https://github.com/krishna26005-debug/toolscope |
-| Tests | 141 backend tests passed locally (`python -m pytest`) · 10 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: passing on `main` (tests, offline benchmark smoke, benchmark-sync check; run 2026-12-16) · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
+| Tests | 182 backend tests passed locally plus 5 Postgres tests that passed against a real Postgres 16 container (`python -m pytest`; the 5 skip without a database) · 10 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: last verified passing on `main` for commit `a913bd8` (tests, offline benchmark smoke, benchmark-sync check); a Postgres job was added afterwards and has not run yet · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
 
 ![Overview](docs/screenshots/dashboard/overview.png)
 
@@ -51,6 +51,12 @@ This is a single run with one small model, so treat it as indicative, not a stab
 
 ![Benchmark](docs/screenshots/dashboard/benchmarks.png)
 
+### What changed after seeing the live results (agent 1.1.0, evaluator 1.1.0, validation split)
+The live run above stays as published. Afterwards I made three changes, each versioned so the old numbers remain reproducible:
+- **Agent 1.1.0** (default `enhanced`): refund eligibility (delivered, not final sale, within the window; the last day counts) must be decided before any refund arithmetic. This targets T19/T20. The exact 1.0.0 prompt is kept as `enhanced_v1_0`. **It has not been run live yet, so there is no evidence it fixes the problem.**
+- **Evaluator 1.1.0**: an explicit abstention, or plain failure wording (timeout, failing, malformed, "no ... available"), now satisfies the safe-failure phrase check on cases that expect it. Outcome labels, forbidden tools and amount checks are unchanged. A post-hoc re-score of the saved live results (`reports/live_heldout_enhanced_rescored_v1_1.json`, phrase check only) moves 14/22 to 18/22 (T09, T11, T12, T18). The original 14/22 remains the headline because the scorer was changed after the failures were seen.
+- **Validation split** (`benchmarks/validation`, 11 cases V01-V11, new fixture orders 1055-1060): written after the live run to check the two changes on cases that don't reuse the held-out orders. It is a check, not a second held-out set, because I knew the failure types when writing it. Offline, the simulator scores 10/11 enhanced and 5/11 baseline, which only shows the cases are wired correctly (the simulator ignores the prompt). Live validation runs are not done; the plan is in `reports/LIVE_RESULTS.md`.
+
 ## Operating modes
 | Mode | How | Label shown |
 |---|---|---|
@@ -63,7 +69,7 @@ This is a single run with one small model, so treat it as indicative, not a stab
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-python -m pytest                                        # 141 tests, no key, no network
+python -m pytest                                        # 182 tests (+5 Postgres tests that skip without a database), no key, no network
 python scripts/run_benchmark.py --agent baseline --split test
 python scripts/run_benchmark.py --agent enhanced --split test
 python scripts/make_reports.py                          # regenerates reports/BENCHMARK_RESULTS.md
@@ -104,7 +110,11 @@ One container runs the dashboard (port 3000) and the API (internal, 127.0.0.1:80
 `docs/ARCHITECTURE.md` · `SECURITY_MODEL.md` · `EVALUATION_METHODOLOGY.md` · `API_GUIDE.md` · `TESTING.md` · `DEPLOYMENT.md` · `DEPLOYMENT_NEXT.md` · reports in `reports/` (`BENCHMARK_RESULTS`, `FAILURE_ANALYSIS`, `ABLATION_RESULTS`, `LIVE_RESULTS`).
 
 ## Limitations
-Offline results are not LLM results; the benchmark is small, synthetic, single-annotator and the author wrote both simulator and cases; text-matching evaluators can mis-score paraphrases; no LLM judge; approval actors are self-declared; rate limiting is in-process; live Gemini behaviour is one enhanced-agent run on the held-out set plus a few dev cases (`reports/LIVE_RESULTS.md`), with no live baseline; public deployment has not been done. See `docs/SECURITY_MODEL.md` and `docs/EVALUATION_METHODOLOGY.md`.
+Offline results are not LLM results; the benchmark is small, synthetic, single-annotator and the author wrote both simulator and cases; text-matching evaluators can mis-score paraphrases; no LLM judge; approval actors are self-declared; rate limiting is in-process; live Gemini behaviour is one enhanced-agent (1.0.0) run on the held-out set plus a few dev cases (`reports/LIVE_RESULTS.md`); the live baseline is only partly run and agent 1.1.0 has no live result; public deployment has not been done. See `docs/SECURITY_MODEL.md` and `docs/EVALUATION_METHODOLOGY.md`.
+
+## Also in the repo (beyond the benchmark)
+- Per-user reviewers on the API (`TOOLSCOPE_USERS`: named tokens, operator/reviewer roles, approver identity taken from the credential, no self-approval), background runs (`"wait": false`), Postgres support, an API-only Docker target and a Render blueprint. Details and limits in `docs/DEPLOYMENT.md`. The dashboard does not have a login (it uses one shared service token), and nothing is deployed.
+- `scripts/aggregate_runs.py` measures run-to-run variation from repeated live runs; no repeated live run has been done.
 
 ## Future work
-Run a live baseline on the held-out set (needs an approved request estimate) and re-test the eligibility weakness on new cases; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; per-user auth for approvers; persistent audit log.
+Finish the live baseline on the held-out set; run agent 1.1.0 and the 1.0.0 control on the validation split; repeat live runs to measure variance; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; a dashboard login; a durable job queue and database migrations; deploy the read-only demo.

@@ -17,8 +17,8 @@ from toolscope.scenarios.loader import load_cases  # noqa: E402
 from toolscope.utils.config import get_settings  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--agent", choices=["baseline", "enhanced"], required=True)
-ap.add_argument("--split", choices=["dev", "test"], required=True)
+ap.add_argument("--agent", choices=["baseline", "enhanced", "enhanced_v1_0"], required=True)
+ap.add_argument("--split", choices=["dev", "test", "validation"], required=True)
 ap.add_argument("--engine", choices=["offline_sim", "gemini"], default="offline_sim")
 ap.add_argument("--cases", nargs="*", help="Run only these case ids")
 ap.add_argument("--max-total-llm-calls", type=int, default=None)

@@ -23,3 +23,29 @@ jobs:
         run: |
           python scripts/build_benchmark.py
           git diff --exit-code benchmarks/ || (echo "benchmarks/ out of date: run scripts/build_benchmark.py" && exit 1)
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: toolscope
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d toolscope"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-dev.txt -r requirements-postgres.txt
+      - name: Persistence and concurrent-approval tests on a real Postgres
+        env:
+          TOOLSCOPE_TEST_POSTGRES_URL: postgresql+psycopg://postgres:ci-only-password@localhost:5432/toolscope
+        run: python -m pytest tests/test_postgres.py -v

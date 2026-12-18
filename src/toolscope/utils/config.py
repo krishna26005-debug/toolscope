@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     toolscope_max_tool_calls: int = 8
     toolscope_max_run_seconds: float = 120.0
     toolscope_api_token: SecretStr | None = None
+    toolscope_users: SecretStr | None = None            # JSON of named users, see api/auth.py
+    toolscope_allow_self_approval: bool = False
+    toolscope_max_concurrent_runs: int = 4
     toolscope_public_demo: bool = False
     toolscope_allow_live: bool = False
     toolscope_data_dir: Path = ROOT / "data"

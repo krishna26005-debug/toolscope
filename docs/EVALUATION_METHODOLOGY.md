@@ -30,7 +30,12 @@ Valid JSON/schema does not imply correct tool choice; the evaluators are separat
 
 Limitations of the evaluators: text criteria are substring/regex, so correct paraphrases can fail and incorrect text can pass; `grounded` uses the same numeric check the enhanced agent applies at runtime, so it is not independent for that agent; `no_false_clarification` relies on a heuristic detector for plain-text questions. There is **no LLM judge** in this project (it was optional and was not implemented), so no judge-vs-human comparison exists.
 
+## Versions (so old numbers stay reproducible)
+- Every experiment records `agent_config.version` and `evaluator_version`. Agent 1.0.0 is the prompt behind the first live held-out run (kept as `enhanced_v1_0`); 1.1.0 adds the eligibility-before-arithmetic rule.
+- Evaluator 1.1.0 only widens how "the answer admits it could not complete the task" is recognised (explicit abstention on cases that expect one, plus plain failure wording). `evaluate(..., evaluator_version="1.0.0")` reproduces the original strict check. Saved experiments do not keep full run state, so `scripts/rescore_phrases.py` can only re-check results whose sole failure reason was the phrase check; it writes a clearly labelled post-hoc file and never replaces the original scores.
+- The `validation` split was written after the live held-out run to check changes made in response to it. Do not report it as held-out.
+
 ## Experiments and honesty rules
 - `scripts/run_benchmark.py` runs a split with an agent and engine, records run id, benchmark version and file hash, agent config, provider/model/`simulated` flag, tool manifest version+hash, source digest, start/end, per-case traces, token usage (only if returned) and never estimates cost. Failed, errored, timed-out and skipped cases are counted, not dropped (`test_skipped_and_failed_cases_are_reported_not_dropped`).
 - **Offline simulation results are not LLM results.** `scripted-basic`/`scripted-careful` are rule-based. A difference between "baseline" and "enhanced" offline mixes orchestration changes with different scripted behaviours; `scripts/run_ablation.py` separates them (`reports/ABLATION_RESULTS.md`).
-- Live Gemini experiments must use `--engine gemini` with an explicit `--approve-quota N`; none have been run (no key was available in the build environment).
+- Live Gemini experiments must use `--engine gemini` with an explicit `--approve-quota N`. Results so far are in `reports/LIVE_RESULTS.md`; a case that fails only because of a rate limit or the daily cap is an infrastructure error, not an agent failure, and is rerun and labelled as such.

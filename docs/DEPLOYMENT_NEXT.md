@@ -23,12 +23,12 @@ The browser only talks to Next.js `/api/*`. A server-side route handler (`fronte
 Backend env: `TOOLSCOPE_PUBLIC_DEMO=1` (all mutating endpoints return 403 `PUBLIC_DEMO_READ_ONLY`; no Gemini key needed). The UI disables Run / Approve and explains why; recorded runs and benchmarks still work. Recorded data comes from `reports/experiments/*.json`, which must be baked into the backend image.
 
 ## Hosting checklist (verify with your provider before choosing)
-- Backend runtime: any container host that runs Python 3.11 (Render, Fly.io, Railway, Cloud Run). A Dockerfile for the API alone is not yet written (the existing Dockerfile runs Streamlit).
-- Persistent storage: SQLite on an ephemeral filesystem is lost on redeploy. For the read-only demo this is acceptable (runs are not needed). For writable use, mount a volume or move to Postgres (not implemented).
-- Long requests: `POST /runs` is synchronous; a live run can take tens of seconds. Check the host's request timeout (the proxy allows 120 s). Making runs asynchronous would be a larger change.
+- Backend runtime: any container host that runs Python 3.11 (Render, Fly.io, Railway, Cloud Run). `docker build --target api` builds an API-only image (see `docs/DEPLOYMENT.md`).
+- Persistent storage: SQLite on an ephemeral filesystem is lost on redeploy. For the read-only demo this is acceptable (runs are not needed). For writable use, mount a volume or use Postgres (`TOOLSCOPE_DB_URL`, tested against Postgres 16 in a local container; no migrations yet).
+- Long requests: `POST /runs` is synchronous by default; a live run can take tens of seconds. Check the host's request timeout (the proxy allows 120 s), or send `"wait": false` for a background run and poll it.
 - Secrets: set `GEMINI_API_KEY` only on the backend host, never in the frontend project.
-- Abuse protection: for any non-read-only public deployment, set `TOOLSCOPE_API_TOKEN`, keep the per-day Gemini cap, and add real user auth. Without that, keep it read-only.
+- Abuse protection: for any non-read-only public deployment, set `TOOLSCOPE_API_TOKEN`, keep the per-day Gemini cap, and use `TOOLSCOPE_USERS` for named reviewers (API only; the dashboard still uses one shared token). Without that, keep it read-only.
 - Frontend: Vercel or any Node host; set `BACKEND_URL` (server-side). `next.config.ts` uses `output: "standalone"`.
 
 ## Not done
-Deployment itself, an API Dockerfile, CI for the frontend, Postgres, async runs, real authentication.
+Deployment itself (`render.yaml` is written but was never applied), CI for the frontend, schema migrations, a durable job queue (background runs are in-process threads), a dashboard login.

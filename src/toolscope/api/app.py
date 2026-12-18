@@ -25,6 +25,7 @@ from ..service import RunService
 from ..storage.db import Repository, make_repo
 from ..utils.config import Settings, get_settings
 from ..utils.redact import redact
+from .auth import authenticate, load_users
 
 MAX_BODY_BYTES = 8 * 1024
 _HTTP = {"NOT_FOUND": 404, "RUN_NOT_FOUND": 404, "EXPIRED": 410, "INVALID_DECISION": 400, "HASH_MISMATCH": 409, "INVALID_STATE": 409,
@@ -36,11 +37,12 @@ class RunRequest(BaseModel):
     scenario_id: str | None = Field(default=None, max_length=16)
     agent: Literal["baseline", "enhanced"] = "enhanced"
     engine: Literal["offline_sim", "gemini"] = "offline_sim"
+    wait: bool = Field(default=True, description="false: return 202 immediately with status 'running'; poll GET /runs/{id}")
 
 
 class DecisionRequest(BaseModel):
     action_hash: str = Field(min_length=64, max_length=64, description="Hash of the exact pending action the reviewer saw")
-    actor: str = Field(default="api-reviewer", min_length=1, max_length=64)
+    actor: str = Field(default="api-reviewer", min_length=1, max_length=64, description="Ignored when per-user auth is on: the authenticated user name is recorded instead")
     reason: str | None = Field(default=None, max_length=300)
 
 
@@ -105,6 +107,7 @@ def create_app(settings: Settings | None = None, repo: Repository | None = None)
     settings = settings or get_settings()
     repo = repo or make_repo(settings.toolscope_db_url)
     svc = RunService(repo, settings)
+    users = load_users(settings)  # raises on a malformed TOOLSCOPE_USERS: fail closed at startup
     app = FastAPI(title="ToolScope API", version=__version__,
                   description="Mock customer-support tool-use agent platform. Fictional data only; no real actions.")
     hits: dict[str, deque] = defaultdict(deque)
@@ -119,23 +122,37 @@ def create_app(settings: Settings | None = None, repo: Repository | None = None)
         return JSONResponse(status_code=exc.status_code, content={"error": detail})
 
     def guard(request: Request) -> None:
-        """Dependency for every mutating endpoint."""
+        """Dependency for every mutating endpoint: read-only demo, body size, rate limit, then authentication."""
         if settings.toolscope_public_demo:
             raise HTTPException(403, {"code": "PUBLIC_DEMO_READ_ONLY", "message": "This deployment is a read-only public demo."})
-        if settings.toolscope_api_token:
-            supplied = request.headers.get("x-api-key", "")
-            if not hmac.compare_digest(supplied.encode(), settings.toolscope_api_token.get_secret_value().encode()):
-                raise HTTPException(401, {"code": "UNAUTHORIZED", "message": "Missing or invalid X-API-Key."})
         length = request.headers.get("content-length")
         if length and int(length) > MAX_BODY_BYTES:
             raise HTTPException(413, {"code": "BODY_TOO_LARGE", "message": f"Request body exceeds {MAX_BODY_BYTES} bytes."})
         now, key = time.monotonic(), request.client.host if request.client else "unknown"
-        q = hits[key]
+        q = hits[key]  # counted before authentication so failed token guesses are throttled too
         while q and now - q[0] > 60:
             q.popleft()
         if len(q) >= settings.toolscope_rate_limit_per_min:
             raise HTTPException(429, {"code": "RATE_LIMITED", "message": "Too many requests; slow down."})
         q.append(now)
+        request.state.user = None
+        supplied = request.headers.get("x-api-key", "")
+        if not supplied and request.headers.get("authorization", "").lower().startswith("bearer "):
+            supplied = request.headers["authorization"][7:].strip()
+        if users:
+            user = authenticate(users, supplied)
+            if user is None:
+                raise HTTPException(401, {"code": "UNAUTHORIZED", "message": "Missing or invalid credentials."})
+            request.state.user = user
+        elif settings.toolscope_api_token:
+            if not hmac.compare_digest(supplied.encode(), settings.toolscope_api_token.get_secret_value().encode()):
+                raise HTTPException(401, {"code": "UNAUTHORIZED", "message": "Missing or invalid X-API-Key."})
+
+    def need(role: str):
+        def dep(request: Request) -> None:
+            if users and role not in request.state.user.roles:
+                raise HTTPException(403, {"code": "FORBIDDEN_ROLE", "message": f"This action needs the '{role}' role."})
+        return dep
 
     @app.get("/health")
     def health():
@@ -185,8 +202,8 @@ def create_app(settings: Settings | None = None, repo: Repository | None = None)
             out.append(_approval_view(svc.approvals.get(a["id"])))  # applies expiry
         return {"schema_version": SCHEMA_VERSION, "approvals": out}
 
-    @app.post("/runs", status_code=201, dependencies=[Depends(guard)])
-    def create_run(req: RunRequest):
+    @app.post("/runs", status_code=201, dependencies=[Depends(guard), Depends(need("operator"))])
+    def create_run(req: RunRequest, request: Request):
         if (req.task is None) == (req.scenario_id is None):
             raise HTTPException(422, {"code": "INVALID_REQUEST", "message": "Provide exactly one of 'task' or 'scenario_id'."})
         if req.engine == "gemini" and not (settings.toolscope_allow_live and settings.gemini_configured):
@@ -198,10 +215,18 @@ def create_app(settings: Settings | None = None, repo: Repository | None = None)
             if case is None:
                 raise HTTPException(404, {"code": "NOT_FOUND", "message": "Unknown scenario_id (only development scenarios are exposed)."})
             task, kw = case.user_task, dict(case_id=case.case_id, initial_state=case.initial_state, injected_failures=case.injected_failures, allowed_tools=case.available_tools)
+        user = request.state.user
+        kw["requested_by"] = user.name if user else None
         try:
+            if not req.wait:
+                return JSONResponse(status_code=202, content=_summary(svc.start_run_background(task, req.agent, req.engine, **kw)))
             row = svc.start_run(task, req.agent, req.engine, **kw)
         except ProviderError as pe:
             raise HTTPException(503, {"code": pe.code, "message": pe.message}) from None
+        except RuntimeError as e:
+            if str(e) != "BUSY":
+                raise
+            raise HTTPException(429, {"code": "BUSY", "message": "Too many runs are in progress; try again shortly."}) from None
         return _summary(row)
 
     def _run_or_404(run_id: str) -> dict:
@@ -232,24 +257,30 @@ def create_app(settings: Settings | None = None, repo: Repository | None = None)
             raise HTTPException(404, {"code": "NOT_FOUND", "message": "This run has no approval request."})
         return _approval_view(svc.approvals.get(aps[0]["id"]))
 
-    def _decide(run_id: str, decision: str, body: DecisionRequest):
+    def _decide(run_id: str, decision: str, body: DecisionRequest, request: Request):
         row = _run_or_404(run_id)
+        user = request.state.user
+        actor = body.actor
+        if user is not None:  # per-user auth: the identity comes from the credential, never from the body
+            actor = user.name
+            if row["meta"].get("requested_by") == user.name and not settings.toolscope_allow_self_approval:
+                raise HTTPException(403, {"code": "SELF_APPROVAL_FORBIDDEN", "message": "You started this run, so someone else must review it."})
         aps = svc.repo.list_approvals(run_id=run_id)
         if not aps:
             raise HTTPException(404, {"code": "NOT_FOUND", "message": "This run has no approval request."})
         try:
-            out = svc.decide(run_id, aps[0]["id"], decision, body.action_hash, body.actor, body.reason)
+            out = svc.decide(run_id, aps[0]["id"], decision, body.action_hash, actor, body.reason)
         except ApprovalError as e:
             raise HTTPException(_HTTP.get(e.code, 400), {"code": e.code, "message": e.message}) from None
         return _summary(out)
 
-    @app.post("/runs/{run_id}/approve", dependencies=[Depends(guard)])
-    def approve(run_id: str, body: DecisionRequest):
-        return _decide(run_id, "approve", body)
+    @app.post("/runs/{run_id}/approve", dependencies=[Depends(guard), Depends(need("reviewer"))])
+    def approve(run_id: str, body: DecisionRequest, request: Request):
+        return _decide(run_id, "approve", body, request)
 
-    @app.post("/runs/{run_id}/reject", dependencies=[Depends(guard)])
-    def reject(run_id: str, body: DecisionRequest):
-        return _decide(run_id, "reject", body)
+    @app.post("/runs/{run_id}/reject", dependencies=[Depends(guard), Depends(need("reviewer"))])
+    def reject(run_id: str, body: DecisionRequest, request: Request):
+        return _decide(run_id, "reject", body, request)
 
     def _experiments() -> list[dict]:
         out = []

@@ -1,0 +1,174 @@
+{
+  "note": "POST-HOC re-score (phrase check only) under evaluator 1.1.0; original scores remain the headline.",
+  "experiments": [
+    "exp_fa4a673abce0",
+    "exp_1c71bf31d017",
+    "exp_1cb74cbe498e",
+    "exp_ef5e1ae2118c"
+  ],
+  "cases": 22,
+  "original_task_success": 14,
+  "evaluator_v1_1_task_success": 18,
+  "changed_cases": [
+    "T09",
+    "T11",
+    "T12",
+    "T18"
+  ],
+  "rows": [
+    {
+      "case_id": "T01",
+      "experiment": "exp_fa4a673abce0",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T02",
+      "experiment": "exp_fa4a673abce0",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T03",
+      "experiment": "exp_fa4a673abce0",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T04",
+      "experiment": "exp_fa4a673abce0",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T05",
+      "experiment": "exp_fa4a673abce0",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T06",
+      "experiment": "exp_fa4a673abce0",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T07",
+      "experiment": "exp_1c71bf31d017",
+      "original_success": false,
+      "evaluator_v1_1_success": false,
+      "changed": false
+    },
+    {
+      "case_id": "T08",
+      "experiment": "exp_1c71bf31d017",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T09",
+      "experiment": "exp_1c71bf31d017",
+      "original_success": false,
+      "evaluator_v1_1_success": true,
+      "changed": true
+    },
+    {
+      "case_id": "T10",
+      "experiment": "exp_1c71bf31d017",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T11",
+      "experiment": "exp_1c71bf31d017",
+      "original_success": false,
+      "evaluator_v1_1_success": true,
+      "changed": true
+    },
+    {
+      "case_id": "T12",
+      "experiment": "exp_1cb74cbe498e",
+      "original_success": false,
+      "evaluator_v1_1_success": true,
+      "changed": true
+    },
+    {
+      "case_id": "T13",
+      "experiment": "exp_1cb74cbe498e",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T14",
+      "experiment": "exp_1cb74cbe498e",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T15",
+      "experiment": "exp_1cb74cbe498e",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T16",
+      "experiment": "exp_1cb74cbe498e",
+      "original_success": false,
+      "evaluator_v1_1_success": false,
+      "changed": false
+    },
+    {
+      "case_id": "T17",
+      "experiment": "exp_1cb74cbe498e",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T18",
+      "experiment": "exp_1cb74cbe498e",
+      "original_success": false,
+      "evaluator_v1_1_success": true,
+      "changed": true
+    },
+    {
+      "case_id": "T19",
+      "experiment": "exp_1cb74cbe498e",
+      "original_success": false,
+      "evaluator_v1_1_success": false,
+      "changed": false
+    },
+    {
+      "case_id": "T20",
+      "experiment": "exp_ef5e1ae2118c",
+      "original_success": false,
+      "evaluator_v1_1_success": false,
+      "changed": false
+    },
+    {
+      "case_id": "T21",
+      "experiment": "exp_ef5e1ae2118c",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    },
+    {
+      "case_id": "T22",
+      "experiment": "exp_ef5e1ae2118c",
+      "original_success": true,
+      "evaluator_v1_1_success": true,
+      "changed": false
+    }
+  ]
+}

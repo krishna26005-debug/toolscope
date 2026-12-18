@@ -1,0 +1,15 @@
+# Render Blueprint for the READ-ONLY public demo (dashboard + API in one container, no secrets).
+# Not yet applied or validated against Render: see docs/DEPLOYMENT.md for the steps you run in your own account.
+# Nothing here sets a Gemini key, and the image refuses every write in public-demo mode.
+services:
+  - type: web
+    name: toolscope-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: TOOLSCOPE_PUBLIC_DEMO
+        value: "1"
+      - key: TOOLSCOPE_ALLOW_LIVE
+        value: "0"
