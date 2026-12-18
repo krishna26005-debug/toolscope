@@ -5,7 +5,7 @@ Run everything (no API key, no network, zero Gemini quota):
 pip install -r requirements-dev.txt
 python -m pytest
 ```
-**Result of the last full run (2026-12-16, Windows 11, Python 3.11.9): 141 backend tests passed, 0 failed. Dashboard: 10 unit tests (`npm test` in `frontend/`) and 49 browser checks (`python scripts/qa_frontend.py`, offline mode only, no Gemini calls).**
+**Result of the last full run (2026-12-16, Windows 11, Python 3.11.9): 182 backend tests passed, 0 failed, 5 skipped (`test_postgres.py`, needs a database). The same 5 passed against a real Postgres 16 container (including 6 concurrent approvals recording one refund). Dashboard: 10 unit tests (`npm test` in `frontend/`) and 49 browser checks (`python scripts/qa_frontend.py`, offline mode only, no Gemini calls).**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -16,10 +16,14 @@ python -m pytest
 | `test_gemini_provider.py` | 21 | **mocked client**: function-call parsing, usage, history conversion, thought-signature round trip, error classification, quota not retried, rate-limit backoff, daily cap, unconfigured, public-demo block |
 | `test_benchmark.py` | 23 | unique ids, dev/test separation, categories, manifest hashes, label isolation (spy), state reset, independent refund recomputation, metric maths, skipped/failed accounting, invariants |
 | `test_security.py` | 17 | redaction, settings never expose keys, repo contains no key patterns, no network/shell in tools, injection-obeying model still blocked, arbitrary tool names |
-| `test_api.py` | 11 | health, listings, run/trace/approval flow, validation, no label leaks, live disabled, public read-only, token, rate-limit, body size |
+| `test_v11.py` | 20 | agent 1.0.0 prompt frozen and 1.1.0 differs only in rule 4, evaluator 1.0/1.1 phrase rules, validation split labels recomputed from fixtures and policy, post-hoc rescore |
+| `test_auth_async.py` | 17 | per-user tokens and roles, actor from credential, no self-approval, bad config stops startup, background runs (202, approval, failure record, BUSY, live still gated) |
+| `test_aggregate_runs.py` | 4 | variance tool: flaky cases, infrastructure errors not counted as failures, batches joined, mixed configurations refused |
+| `test_postgres.py` | 5 | real Postgres: round trip, approval executes once, 6 concurrent approvals, background run (skipped without `TOOLSCOPE_TEST_POSTGRES_URL`) |
+| `test_api.py` | 17 | health, listings, run/trace/approval flow, validation, no label leaks, live disabled, public read-only, token, rate-limit, body size |
 
 ## What the tests do not prove
-- No test exercised a **live Gemini request**; adapter behaviour against the real API is unverified until you run `python scripts/check_gemini.py --smoke`.
+- Unit tests use a mocked Gemini client. Real Gemini behaviour was observed only through the manually run live experiments in `reports/LIVE_RESULTS.md`, not by an automated test.
 - The dashboard is covered by 10 unit tests and a browser script (`scripts/qa_frontend.py`) that checks pages render, values match the API, and the approval flow works; neither judges visual design.
 - Security tests are examples, not proof of security.
 
@@ -31,4 +35,4 @@ python scripts/make_reports.py
 python scripts/run_ablation.py
 python scripts/check_gemini.py            # needs your key; prints no secret
 ```
-Actual outputs of the end-to-end verification are recorded in `reports/VERIFICATION_REPORT.md`.
+Benchmark and live outputs are saved under `reports/experiments/`.

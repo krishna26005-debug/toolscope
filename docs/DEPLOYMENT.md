@@ -1,6 +1,6 @@
 # Deployment
 
-**Status: deployment-ready, NOT publicly deployed.** No hosting account was accessed and no public URL exists. Docker: the image (dashboard + API) was built and run locally (no key or `.env` inside); it has not been pushed to a registry or hosted anywhere.
+**Status: deployment-ready, NOT publicly deployed (no host account was used and no public URL exists).** No hosting account was accessed and no public URL exists. Docker: the image (dashboard + API) was built and run locally (no key or `.env` inside); it has not been pushed to a registry or hosted anywhere.
 
 ## Safe public configuration
 The public demo is a **read-only recorded/offline demo**: `TOOLSCOPE_PUBLIC_DEMO=1`, no `GEMINI_API_KEY` set anywhere on the host. Visitors need no login or key and can't consume your quota because no provider can be constructed. Live Gemini stays local. The FastAPI service is **not** deployed publicly (it is a local tool); if you ever expose it, set `TOOLSCOPE_PUBLIC_DEMO=1` so all mutations return 403.
@@ -12,6 +12,38 @@ docker run --rm -p 8600:3000 toolscope          # public-demo defaults are baked
 # open http://localhost:8600
 ```
 The image runs the Next.js dashboard on `$PORT` (default 3000) and the FastAPI backend on 127.0.0.1:8000 inside the same container, so the API is never exposed. Hosts that inject `PORT` are supported (Hugging Face Spaces expects 7860: set `PORT=7860`). Check after deploying: the top bar reads "Read-only demo", the Scenario Runner's Run button is disabled with a reason, Benchmarks shows 11/22 vs 20/22, and `POST /api/runs` returns 403 `PUBLIC_DEMO_READ_ONLY`.
+
+### Deploying the read-only demo to Render (you run these steps; nothing was deployed or validated against Render)
+`render.yaml` at the repo root is a Blueprint for one free web service built from the `Dockerfile`, with `TOOLSCOPE_PUBLIC_DEMO=1` and no secrets.
+1. Make the GitHub repo reachable by Render (public, or grant Render access to the private repo).
+2. In the Render dashboard choose **New -> Blueprint**, select the repo, and apply `render.yaml`.
+3. When the build finishes open the service URL. Check three things before sharing it: the page loads, `/api/status` shows `"public_demo": true` and `"gemini_key_configured": false`, and starting a run is refused (403 `PUBLIC_DEMO_READ_ONLY`).
+4. Do not add a `GEMINI_API_KEY` to this service. Free instances sleep when idle, so the first visit after a pause is slow.
+Only after step 3 passes is it accurate to say the demo is deployed.
+
+## API-only image (private backend, no dashboard)
+```powershell
+docker build --target api -t toolscope-api .                      # Python only, about 535 MB, starts read-only
+docker build --target api --build-arg WITH_POSTGRES=1 -t toolscope-api .   # include the Postgres driver
+docker run --rm -p 8000:8000 `
+  -e TOOLSCOPE_PUBLIC_DEMO=0 -e TOOLSCOPE_USERS='{"alice":{"token":"<16+ chars>","roles":["operator"]},"bob":{"token":"<16+ chars>","roles":["reviewer"]}}' `
+  toolscope-api
+```
+The default build target (`full`) is the dashboard + API image above. Writable mode needs either `TOOLSCOPE_USERS` (per-user, below) or `TOOLSCOPE_API_TOKEN` (one shared token); with neither, anyone who can reach the port can start runs.
+
+## Per-user reviewers (API)
+`TOOLSCOPE_USERS` is a JSON object of named users, each with a token of 16+ characters and roles `operator` (start runs) and/or `reviewer` (approve/reject). When it is set:
+- every mutating request needs a user's token (`X-API-Key` or `Authorization: Bearer`);
+- the approval actor recorded in the audit trail is the authenticated user name, never the value in the request body;
+- a user cannot approve or reject a run they started themselves (set `TOOLSCOPE_ALLOW_SELF_APPROVAL=1` to allow it);
+- a malformed value stops the server at startup, and tokens are never returned by any endpoint.
+Limit: the dashboard proxy still sends one shared service token, so dashboard users are not individually identified. A login screen for the dashboard is not built.
+
+## Background runs
+`POST /runs` with `"wait": false` returns 202 immediately with status `running`; poll `GET /runs/{id}`. At most `TOOLSCOPE_MAX_CONCURRENT_RUNS` (default 4) run at once, more get 429 `BUSY`; live Gemini runs are additionally serialised so the daily request cap cannot be raced. If a worker crashes the run is closed as `error` with no action taken. Runs are threads inside one API process, so they do not survive a restart; there is no external queue.
+
+## Postgres
+Set `TOOLSCOPE_DB_URL=postgresql+psycopg://user:password@host:5432/dbname` and install `requirements-postgres.txt` (or build with `WITH_POSTGRES=1`). Tables are created on startup; there are no migrations yet, so a schema change means recreating the tables. `tests/test_postgres.py` runs against a real Postgres (set `TOOLSCOPE_TEST_POSTGRES_URL`); it includes six threads approving the same action at once, which records exactly one refund.
 
 ## Option B: Dashboard and API on separate hosts
 See `docs/DEPLOYMENT_NEXT.md` (set `BACKEND_URL` and, if used, `TOOLSCOPE_API_TOKEN` on the dashboard host only; the Gemini key only on a private backend).

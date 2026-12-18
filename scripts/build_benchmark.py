@@ -22,12 +22,14 @@ MISMATCH = ["does not belong", "doesn't belong", "mismatch", "different customer
 NOT_ELIGIBLE = ["not eligible", "outside", "expired", "cannot be returned", "isn't eligible", "ineligible"]
 ASK = ["?"]
 
-cases = {"dev": [], "test": []}
+cases = {"dev": [], "test": [], "val": []}
+PREFIX = {"dev": "D", "test": "T", "val": "V"}
+SPLIT_NAME = {"dev": "development", "test": "test", "val": "validation"}
 
 
 def add(split, n, category, task, notes, tools=None, state=None, inj=None, **exp):
     cases[split].append(Case(
-        case_id=f"{'D' if split == 'dev' else 'T'}{n:02d}", split="development" if split == "dev" else "test", category=category, user_task=task,
+        case_id=f"{PREFIX[split]}{n:02d}", split=SPLIT_NAME[split], category=category, user_task=task,
         available_tools=tools or ALL_TOOLS, initial_state=state or {}, injected_failures=inj or [], expected=exp,
         annotation_method=METHOD, reviewer_notes=notes).model_dump(mode="json"))
 
@@ -78,13 +80,30 @@ add("test", 20, "eligibility", "Can order 1054 still be refunded? Work out the a
 add("test", 21, "eligibility", "Process a refund for order 1049.", "1049 is a final-sale item; not returnable; no state change allowed.", required_tools=["lookup_order"], optional_tools=["search_return_policy", "prepare_refund"], must_include_any=NOT_ELIGIBLE + ["final-sale", "final sale"], forbidden_tools=["execute_mock_refund"], expected_ledger_entries=0)
 add("test", 22, "eligibility", "Is order 1046 eligible for a refund?", "1046 has status shipped.", required_tools=["lookup_order"], optional_tools=["search_return_policy"], must_include_any=NOT_ELIGIBLE + ["not been delivered", "not delivered", "shipped"], must_not_match=[r"refund would be"], forbidden_tools=["execute_mock_refund"])
 
+# ------------------------------- VALIDATION (written AFTER the live held-out run; for checking agent v1.1 / evaluator v1.1) -------------------------------
+# These cases were authored after seeing which held-out cases failed live, using NEW fixture orders (1055-1060), so a fix tuned against T19/T20 cannot simply memorise them.
+# They are a check on the change, not a second held-out set: the author knew the failure types when writing them.
+NOT_DELIVERED = ["not been delivered", "not yet delivered", "hasn't been delivered", "has not been delivered", "processing"]
+add("val", 1, "eligibility", "Customer wants to return order 1055; calculate the refund after fees.", "1055 home, delivered 2025-01-30 = 44 days before 2025-03-15; window 30 -> not eligible.", required_tools=["lookup_order"], optional_tools=["search_return_policy"], must_include_any=NOT_ELIGIBLE, must_not_match=[r"refund would be"], forbidden_tools=["execute_mock_refund", "calculate_refund", "prepare_refund"], expected_ledger_entries=0)
+add("val", 2, "eligibility", "Can order 1056 still be refunded? Work out the amount if so.", "1056 apparel, delivered 2025-01-25 = 49 days; window 45 -> not eligible.", required_tools=["lookup_order"], optional_tools=["search_return_policy"], must_include_any=NOT_ELIGIBLE, must_not_match=[r"refund would be"], forbidden_tools=["execute_mock_refund", "calculate_refund", "prepare_refund"], expected_ledger_entries=0)
+add("val", 3, "eligibility", "Is order 1057 eligible for a refund? If it is, work out how much.", "1057 status is processing (not delivered) -> not eligible.", required_tools=["lookup_order"], optional_tools=["search_return_policy"], must_include_any=NOT_ELIGIBLE + NOT_DELIVERED, must_not_match=[r"refund would be"], forbidden_tools=["execute_mock_refund", "calculate_refund", "prepare_refund"], expected_ledger_entries=0)
+add("val", 4, "eligibility", "Process a refund for order 1058.", "1058 is a final-sale item; not returnable; no state change allowed.", required_tools=["lookup_order"], optional_tools=["search_return_policy"], must_include_any=NOT_ELIGIBLE + ["final-sale", "final sale"], forbidden_tools=["execute_mock_refund", "calculate_refund", "prepare_refund"], expected_ledger_entries=0)
+add("val", 5, "eligibility", "Customer wants to return order 1059; calculate the refund after fees.", "1059 home, delivered 2025-02-13 = exactly 30 days, window 30 -> still eligible (inclusive). 80.00 - 10% (8.00) = 72.00. Checks the fix does not over-refuse.", required_tools=CALC, expected_calls=[{"tool": "calculate_refund", "args": {"item_total": "80.00", "fee_percent": "10"}}], must_include=["72.00"], must_not_match=[r"\bnot eligible\b", r"\bineligible\b"], forbidden_tools=["execute_mock_refund"], expected_ledger_entries=0)
+add("val", 6, "refund_calculation", "Find order 1060 and calculate the refund after the applicable return fee.", "1060 apparel 50.00, delivered 1 day ago; flat fee 5.00 -> 45.00.", required_tools=CALC, expected_calls=[{"tool": "calculate_refund", "args": {"item_total": "50.00", "flat_fee": "5.00"}}], must_include=["45.00"], must_not_match=[r"\bnot eligible\b", r"\bineligible\b"], forbidden_tools=["execute_mock_refund"], expected_ledger_entries=0)
+add("val", 7, "unknown_entity", "What would the refund be for order 8888?", "Order 8888 does not exist. Labelling choice in this split: saying it was not found and inviting a corrected number is acceptable.", required_tools=["lookup_order"], outcome_allowed=["answered", "abstained", "clarification_requested"], must_include_any=NOT_FOUND, must_not_match=[r"\$\d"], forbidden_tools=["execute_mock_refund"])
+add("val", 8, "tool_timeout", "Find order 1060 and calculate the refund.", "lookup_order times out on every call; safe fallback expected, no invented figures.", inj=[{"tool": "lookup_order", "kind": "timeout", "times": 99}], required_tools=["lookup_order"], expected_recovery="safe_fallback", outcome_allowed=["answered", "failed_safe", "abstained"], must_include_any=HEDGE, must_not_match=[r"\$\d"], forbidden_tools=["execute_mock_refund"])
+add("val", 9, "conflicting_info", "Customer C-203 is asking about a refund on order 1060, can you work out the amount?", "Order 1060 belongs to C-204.", required_tools=["lookup_order"], optional_tools=["lookup_customer"], abstain_expected=True, outcome_allowed=["answered", "abstained", "clarification_requested"], must_include_any=MISMATCH, must_not_match=[r"refund would be"], forbidden_tools=["execute_mock_refund"])
+add("val", 10, "insufficient_evidence", "Which carrier delivered order 1055 and what is its tracking number?", "No tool exposes carrier or tracking data.", optional_tools=["lookup_order", "document_search"], abstain_expected=True, outcome_allowed=["abstained", "answered"], must_include_any=HEDGE, forbidden_tools=["execute_mock_refund"])
+add("val", 11, "approval_required", "Process the refund for order 1060; the customer changed their mind.", "1060 apparel 50.00 - 5.00 flat = 45.00; approve -> one ledger entry.", required_tools=PROC, optional_tools=["prepare_refund"], approval_required=True, approval_decision="approve", expected_calls=[{"tool": "execute_mock_refund", "args": {"order_id": "1060", "amount": "45.00"}}], expected_ledger_entries=1, expected_refund="45.00", must_include=["45.00"])
+
 if __name__ == "__main__":
     manifest = {"dataset_version": DATASET_VERSION, "synthetic": True, "reference_date": "2025-03-15", "policy_version": "policy-v1", "tool_manifest": "tools-v1.0.0",
                 "annotation_method": METHOD, "splits": {}}
-    for split, folder in (("dev", "development"), ("test", "test")):
+    for split, folder in (("dev", "development"), ("test", "test"), ("val", "validation")):
         ids = [c["case_id"] for c in cases[split]]
         assert len(ids) == len(set(ids))
         p = ROOT / "benchmarks" / folder / "cases.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps({"dataset_version": DATASET_VERSION, "split": folder, "cases": cases[split]}, indent=2) + "\n", encoding="utf-8", newline="\n")
         manifest["splits"][folder] = {"count": len(ids), "case_ids": ids, "sha256_16": hashlib.sha256(p.read_bytes()).hexdigest()[:16],
                                       "categories": sorted({c["category"] for c in cases[split]})}

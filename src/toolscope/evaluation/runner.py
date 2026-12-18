@@ -16,7 +16,7 @@ from ..storage.db import make_repo
 from ..utils.config import ROOT, Settings, get_settings
 from ..utils.ids import new_id
 from ..approvals.service import ApprovalError
-from .evaluators import METRICS, evaluate
+from .evaluators import EVALUATOR_VERSION, METRICS, evaluate
 
 EXPERIMENT_DIR = ROOT / "reports" / "experiments"
 STOP_CODES = {"QUOTA_EXHAUSTED", "AUTH", "BUDGET_EXCEEDED"}
@@ -136,7 +136,7 @@ def run_experiment(agent: str, split: str, engine: str = "offline_sim", case_ids
     meta = sample["trace"]["meta"] if sample else {}
     exp = {
         "experiment_id": exp_id, "benchmark_version": DATASET_VERSION, "split": split, "split_file_hash": file_hash(split),
-        "agent": agent, "agent_config": AGENT_CONFIGS[agent]().describe(), "engine": engine, "engine_label": FINAL_ENGINES_LABEL[engine],
+        "evaluator_version": EVALUATOR_VERSION, "agent": agent, "agent_config": AGENT_CONFIGS[agent]().describe(), "engine": engine, "engine_label": FINAL_ENGINES_LABEL[engine],
         "provider": meta.get("provider"), "model": meta.get("model"), "simulated": meta.get("simulated"),
         "request_config": meta.get("request_config"), "tool_manifest_version": meta.get("tool_manifest_version"), "tool_manifest_hash": meta.get("tool_manifest_hash"),
         "started_at": started, "ended_at": datetime.now(timezone.utc).isoformat(), "code_version": code_version(),
@@ -145,7 +145,7 @@ def run_experiment(agent: str, split: str, engine: str = "offline_sim", case_ids
     }
     if save:
         EXPERIMENT_DIR.mkdir(parents=True, exist_ok=True)
-        (EXPERIMENT_DIR / f"{exp_id}.json").write_text(json.dumps(exp, indent=1, default=str), encoding="utf-8")
+        (EXPERIMENT_DIR / f"{exp_id}.json").write_text(json.dumps(exp, indent=1, default=str), encoding="utf-8", newline="\n")
     return exp
 
 

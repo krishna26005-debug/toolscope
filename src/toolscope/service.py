@@ -1,7 +1,9 @@
 """RunService: orchestrates runs, approvals and persistence. Used by the API, UI and benchmark runner."""
 from __future__ import annotations
 
+import threading
 import time
+from contextlib import nullcontext
 from datetime import datetime, timezone
 
 from . import __version__
@@ -29,6 +31,8 @@ class RunService:
         self.clock, self.registry = clock or Clock(), registry or default_registry()
         self.approvals = ApprovalService(repo, self.clock, approval_ttl)
         self._provider_override = provider_override
+        self._live_lock = threading.Lock()  # live Gemini runs are serialised so the daily-cap check-then-spend cannot race
+        self._slots = threading.BoundedSemaphore(max(1, self.settings.toolscope_max_concurrent_runs))
 
     # ---- helpers ------------------------------------------------------------------------------------
     def _provider(self, engine: str, agent_name: str) -> LLMProvider:
@@ -56,28 +60,66 @@ class RunService:
     # ---- API ----------------------------------------------------------------------------------------
     def start_run(self, task: str, agent: str = "enhanced", engine: str = "offline_sim", *, case_id: str | None = None,
                   initial_state: dict | None = None, injected_failures: list[dict] | None = None,
-                  allowed_tools: list[str] | None = None, experiment_id: str | None = None) -> dict:
+                  allowed_tools: list[str] | None = None, experiment_id: str | None = None, requested_by: str | None = None,
+                  run_id: str | None = None) -> dict:
         if agent not in AGENT_CONFIGS:
             raise ValueError(f"unknown agent '{agent}'")
-        run_id = new_id("run")
+        run_id = run_id or new_id("run")
         allowed = allowed_tools or self.registry.names()
         world = MockWorld(initial_state, injected_failures)
         provider = self._provider(engine, agent)
         cfg = AGENT_CONFIGS[agent]()
         meta = {"agent": cfg.describe(), "engine": engine, "engine_label": FINAL_ENGINES_LABEL.get(engine, engine), **provider.describe(),
                 "tool_manifest_version": TOOL_MANIFEST_VERSION, "tool_manifest_hash": self.registry.manifest_hash(),
-                "app_version": __version__, "started_at": datetime.now(timezone.utc).isoformat(), "case_id": case_id,
+                "app_version": __version__, "started_at": datetime.now(timezone.utc).isoformat(), "case_id": case_id, "requested_by": requested_by,
                 "request_config": getattr(provider, "request_config", lambda n: None)(self.settings.gemini_max_output_tokens)}
         trace = Trace(run_id, meta)
         ctx = self._ctx(run_id, trace, world, allowed, engine)
         t0 = time.perf_counter()
-        result, state = ToolUseAgent(cfg, provider).run(AgentTask(user_message=task, available_tools=allowed), ctx)
+        with (self._live_lock if engine == "gemini" else nullcontext()):
+            result, state = ToolUseAgent(cfg, provider).run(AgentTask(user_message=task, available_tools=allowed), ctx)
         meta["elapsed_ms"] = round((time.perf_counter() - t0) * 1000, 1)
         if state.status == "completed":
             meta["ended_at"] = datetime.now(timezone.utc).isoformat()
         trace.meta = meta
         return self._save(run_id, state=state, world=world, trace=trace, case_id=case_id, experiment_id=experiment_id, agent=agent,
                           engine=engine, task=task, meta=meta, allowed_tools=allowed)
+
+    def start_run_background(self, task: str, agent: str = "enhanced", engine: str = "offline_sim", **kw) -> dict:
+        """Queue a run and return immediately with status 'running'; a worker thread finishes it. Same guards as start_run.
+        Raises RuntimeError('BUSY') when too many background runs are already in flight."""
+        if agent not in AGENT_CONFIGS:
+            raise ValueError(f"unknown agent '{agent}'")
+        self._provider(engine, agent)  # surface configuration errors (e.g. live disabled) before queueing
+        if not self._slots.acquire(blocking=False):
+            raise RuntimeError("BUSY")
+        run_id = new_id("run")
+        allowed = kw.get("allowed_tools") or self.registry.names()
+        world = MockWorld(kw.get("initial_state"), kw.get("injected_failures"))
+        meta = {"agent": AGENT_CONFIGS[agent]().describe(), "engine": engine, "engine_label": FINAL_ENGINES_LABEL.get(engine, engine),
+                "app_version": __version__, "started_at": datetime.now(timezone.utc).isoformat(), "case_id": kw.get("case_id"),
+                "requested_by": kw.get("requested_by"), "background": True}
+        try:
+            placeholder = RunState(run_id=run_id, status="running", messages=[])
+            self.repo.save_run({"id": run_id, "case_id": kw.get("case_id"), "experiment_id": kw.get("experiment_id"), "agent": agent, "engine": engine,
+                                "status": "running", "outcome": None, "task": task, "state": placeholder.model_dump(mode="json"), "world": world.to_dict(),
+                                "trace": Trace(run_id, meta).to_dict(), "meta": meta, "allowed_tools": allowed})
+        except Exception:
+            self._slots.release()
+            raise
+
+        def work() -> None:
+            try:
+                self.start_run(task, agent, engine, run_id=run_id, **kw)
+            except Exception as e:  # noqa: BLE001 - a failed worker must leave a visible, safe record, never a stuck 'running' run
+                code = e.code if isinstance(e, ProviderError) else "RUN_FAILED"
+                failed = RunState(run_id=run_id, status="completed", outcome="error", final_text=f"The run stopped before finishing ({code}); no action was taken.", error=code)
+                self.repo.save_run({"id": run_id, "status": "completed", "outcome": "error", "state": failed.model_dump(mode="json")})
+            finally:
+                self._slots.release()
+
+        threading.Thread(target=work, name=f"run-{run_id}", daemon=True).start()
+        return self.repo.get_run(run_id)
 
     def decide(self, run_id: str, approval_id: str, decision: str, action_hash: str, actor: str, reason: str | None = None) -> dict:
         row = self.repo.get_run(run_id)
@@ -113,7 +155,8 @@ class RunService:
             trace.add("action_executed", approval_id=approval_id, status=res.status, output=res.output, error=res.error.model_dump() if res.error else None)
         provider = self._provider(engine, agent_name)
         cfg = AGENT_CONFIGS[agent_name]()
-        _, state = ToolUseAgent(cfg, provider).resume(state, ctx, res)
+        with (self._live_lock if engine == "gemini" else nullcontext()):
+            _, state = ToolUseAgent(cfg, provider).resume(state, ctx, res)
         meta = {**row["meta"], "ended_at": datetime.now(timezone.utc).isoformat() if state.status == "completed" else None}
         out = self._save(run_id, state=state, world=world, trace=trace, meta=meta)
         if expired:

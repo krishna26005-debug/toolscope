@@ -160,6 +160,8 @@ def baseline_config() -> AgentConfig:
     return AgentConfig(name="baseline", version="1.0.0", system_prompt=prompts.BASELINE_SYSTEM)
 
 
-def enhanced_config() -> AgentConfig:
-    return AgentConfig(name="enhanced", version="1.0.0", system_prompt=prompts.ENHANCED_SYSTEM, control_tools=True,
+def enhanced_config(version: str = "1.1.0") -> AgentConfig:
+    """1.1.0 (default) decides refund eligibility before calculating; 1.0.0 is the frozen prompt used for the first live held-out run."""
+    prompt = {"1.0.0": prompts.ENHANCED_SYSTEM_V1_0, "1.1.0": prompts.ENHANCED_SYSTEM}[version]
+    return AgentConfig(name="enhanced", version=version, system_prompt=prompt, control_tools=True,
                        tool_retries=2, grounding_check=True, wrap_untrusted=True)
