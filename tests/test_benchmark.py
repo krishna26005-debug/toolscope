@@ -134,6 +134,12 @@ def test_quota_error_stops_experiment_and_marks_rest_skipped():
     assert exp["summary"]["status_counts"] == {"error": 1, "skipped": 2} and "QUOTA_EXHAUSTED" in exp["stopped_early"]
 
 
+def test_rate_limit_error_also_stops_experiment_instead_of_burning_quota():
+    p = ScriptedProvider([ProviderError("RATE_LIMIT", "rpm", True)] * 20)
+    exp = run_experiment("enhanced", "dev", case_ids=["D01", "D02", "D03"], save=False, service=RunService(make_repo(), Settings(_env_file=None), provider_override=p))
+    assert exp["summary"]["status_counts"] == {"error": 1, "skipped": 2} and "RATE_LIMIT" in exp["stopped_early"]
+
+
 def test_offline_experiment_invariants_and_record_fields():
     for agent in ("baseline", "enhanced"):
         exp = run_experiment(agent, "dev", save=False)

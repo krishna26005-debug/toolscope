@@ -5,7 +5,7 @@ Run everything (no API key, no network, zero Gemini quota):
 pip install -r requirements-dev.txt
 python -m pytest
 ```
-**Result of the last full run (2026-12-16, Windows 11, Python 3.11.9): 182 backend tests passed, 0 failed, 5 skipped (`test_postgres.py`, needs a database). The same 5 passed against a real Postgres 16 container (including 6 concurrent approvals recording one refund). Dashboard: 10 unit tests (`npm test` in `frontend/`) and 49 browser checks (`python scripts/qa_frontend.py`, offline mode only, no Gemini calls).**
+**Result of the last full run (2026-12-16, Windows 11, Python 3.11.9): 184 backend tests passed, 0 failed, 5 skipped (`test_postgres.py`, needs a database). The same 5 passed against a real Postgres 16 container (including 6 concurrent approvals recording one refund). Dashboard: 10 unit tests (`npm test` in `frontend/`) and 49 browser checks (`python scripts/qa_frontend.py`, offline mode only, no Gemini calls).**
 
 | File | Tests | Covers |
 |---|---|---|

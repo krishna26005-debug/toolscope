@@ -23,6 +23,7 @@ ap.add_argument("--engine", choices=["offline_sim", "gemini"], default="offline_
 ap.add_argument("--cases", nargs="*", help="Run only these case ids")
 ap.add_argument("--max-total-llm-calls", type=int, default=None)
 ap.add_argument("--approve-quota", type=int, default=0, help="Explicit approval: maximum live requests you accept for this run")
+ap.add_argument("--min-interval-s", type=float, default=12.0, help="Live only: minimum seconds between Gemini requests (pacing)")
 a = ap.parse_args()
 
 s = get_settings()
@@ -34,6 +35,8 @@ if a.engine == "gemini":
         sys.exit("Refusing: live runs over >3 cases (or without --max-total-llm-calls) need --approve-quota N after you review the estimate above.")
     if a.max_total_llm_calls is None:
         a.max_total_llm_calls = a.approve_quota
+    s.gemini_min_interval_s = a.min_interval_s
+    print(f"[pacing] >= {a.min_interval_s}s between requests; the run stops at the first rate-limit error")
 exp = run_experiment(a.agent, a.split, a.engine, a.cases, max_total_llm_calls=a.max_total_llm_calls, progress=print)
 sm = exp["summary"]
 print(f"\nexperiment {exp['experiment_id']}  [{exp['engine_label']}]  provider={exp['provider']} model={exp['model']}")

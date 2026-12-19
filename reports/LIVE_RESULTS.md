@@ -49,3 +49,10 @@ Raising the cap was a configuration decision made after seeing the first run's f
 - No baseline-agent live run, so no live baseline-vs-enhanced comparison exists.
 
 Daily usage after these runs: 32 logged requests (includes one failed model-name attempt and one diagnostic call).
+
+## Runner changes after the 2026-12-19 rate-limit incident
+
+The first attempt at baseline T11–T22 on 2026-12-19 completed T11–T13, then hit Gemini's per-minute limit and
+spent most of the day's request cap on failed requests (T14–T22 are infrastructure errors, not agent failures).
+Fixes: `scripts/run_benchmark.py` now paces live requests (`--min-interval-s`, default 12 s), and a `RATE_LIMIT`
+error stops the experiment and marks the remaining cases skipped, as quota errors already did. T14–T22 are still to run.

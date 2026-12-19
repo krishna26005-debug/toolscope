@@ -9,7 +9,7 @@ ToolScope runs a tool-using agent in a **fictional customer-support environment*
 |---|---|
 | Public demo | none (not deployed). See `docs/DEPLOYMENT.md` |
 | GitHub | https://github.com/krishna26005-debug/toolscope |
-| Tests | 182 backend tests passed locally plus 5 Postgres tests that passed against a real Postgres 16 container (`python -m pytest`; the 5 skip without a database) · 10 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: last verified passing on `main` for commit `a913bd8` (tests, offline benchmark smoke, benchmark-sync check); a Postgres job was added afterwards and has not run yet · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
+| Tests | 184 backend tests passed locally plus 5 Postgres tests that passed against a real Postgres 16 container (`python -m pytest`; the 5 skip without a database) · 10 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: last verified passing on `main` for commit `a913bd8` (tests, offline benchmark smoke, benchmark-sync check); a Postgres job was added afterwards and has not run yet · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
 
 ![Overview](docs/screenshots/dashboard/overview.png)
 
@@ -69,7 +69,7 @@ The live run above stays as published. Afterwards I made three changes, each ver
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-python -m pytest                                        # 182 tests (+5 Postgres tests that skip without a database), no key, no network
+python -m pytest                                        # 184 tests (+5 Postgres tests that skip without a database), no key, no network
 python scripts/run_benchmark.py --agent baseline --split test
 python scripts/run_benchmark.py --agent enhanced --split test
 python scripts/make_reports.py                          # regenerates reports/BENCHMARK_RESULTS.md
