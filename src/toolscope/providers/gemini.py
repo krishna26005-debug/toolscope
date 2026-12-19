@@ -69,6 +69,15 @@ class UsageTracker:
 class GeminiProvider(LLMProvider):
     name = "gemini"
     simulated = False
+    _last_request_at: float | None = None   # shared across instances so pacing holds across runs/cases
+
+    def _pace(self) -> None:
+        gap = self.settings.gemini_min_interval_s
+        if gap > 0 and GeminiProvider._last_request_at is not None:
+            wait = gap - (time.monotonic() - GeminiProvider._last_request_at)
+            if wait > 0:
+                self._sleep(wait)
+        GeminiProvider._last_request_at = time.monotonic()
 
     def __init__(self, settings: Settings | None = None, client=None, tracker: UsageTracker | None = None, sleep=time.sleep):
         self.settings = settings or get_settings()
@@ -121,6 +130,7 @@ class GeminiProvider(LLMProvider):
         contents = self._contents(request.messages)
         attempt = 0
         while True:
+            self._pace()
             t0 = time.perf_counter()
             try:
                 self.requests_made += 1

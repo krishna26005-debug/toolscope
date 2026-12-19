@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     gemini_max_calls_per_day: int = 40
     gemini_timeout_s: float = 30.0
     gemini_max_retries: int = 1
+    gemini_min_interval_s: float = 0.0   # minimum gap between live requests (avoids per-minute rate limits); 0 = off
     gemini_max_output_tokens: int = 1024
     toolscope_max_tool_calls: int = 8
     toolscope_max_run_seconds: float = 120.0

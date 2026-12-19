@@ -19,7 +19,8 @@ from ..approvals.service import ApprovalError
 from .evaluators import EVALUATOR_VERSION, METRICS, evaluate
 
 EXPERIMENT_DIR = ROOT / "reports" / "experiments"
-STOP_CODES = {"QUOTA_EXHAUSTED", "AUTH", "BUDGET_EXCEEDED"}
+# RATE_LIMIT is a stop code too: once retries are spent, further cases would only burn daily quota on failed requests.
+STOP_CODES = {"QUOTA_EXHAUSTED", "AUTH", "BUDGET_EXCEEDED", "RATE_LIMIT"}
 
 
 def code_version() -> str:

@@ -172,3 +172,23 @@ def test_full_agent_run_with_mocked_gemini(tmp_path):
     assert row["meta"]["request_config"]["max_output_tokens"] > 0
     llm = [e for e in row["trace"]["events"] if e["type"] == "llm_call"]
     assert llm[0]["data"]["usage"]["input_tokens"] == 11
+
+
+def test_min_interval_paces_consecutive_requests_and_is_off_by_default(tmp_path, monkeypatch):
+    ok = lambda: resp([types.Part.from_text(text="hi")])  # noqa: E731
+    clock = {"t": 100.0}
+    monkeypatch.setattr("toolscope.providers.gemini.time.monotonic", lambda: clock["t"])
+    monkeypatch.setattr(GeminiProvider, "_last_request_at", None)
+    p = provider(tmp_path, ok(), ok(), ok(), gemini_min_interval_s=12.0)
+    p.generate(request())
+    assert p.sleeps == []                      # first request is never delayed
+    clock["t"] += 5.0
+    p.generate(request())
+    assert p.sleeps == [7.0]                   # only the remaining gap is waited
+    clock["t"] += 30.0
+    p.generate(request())
+    assert p.sleeps == [7.0]                   # already past the gap: no wait
+    monkeypatch.setattr(GeminiProvider, "_last_request_at", None)
+    q = provider(tmp_path, ok(), ok())
+    q.generate(request()); q.generate(request())
+    assert q.sleeps == []                      # default interval 0 = off
