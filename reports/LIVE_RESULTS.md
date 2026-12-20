@@ -15,12 +15,12 @@
 Caveats: single run, small model, LLM variance not measured; the failures are analysed in `reports/FAILURE_ANALYSIS.md` (4 evaluator-wording, 2 strict-label, 2 real eligibility-order issues), and the agent was deliberately not tuned on them. Not comparable with the offline simulation numbers. No live baseline run exists.
 
 ## Live baseline on the held-out split: IN PROGRESS (not a result yet)
-Baseline agent, same model and cases. Only T01-T10 have run (`exp_debbb408eef4`, `exp_b74b6b146a40`): 8 of 10 task success (T07 and T09 failed). T06 first hit a Gemini per-minute rate limit (an infrastructure error, not an agent result) and was rerun, passing; T11-T22 have not run because the daily request cap was reached (T11 errored for that reason and does not count). **Do not compare with the enhanced 14/22 until all 22 cases have run.**
+Baseline agent, same model and cases. **20 of 22 cases have run; T21 and T22 are still to run** (daily request cap). Batches: `exp_debbb408eef4` + `exp_b74b6b146a40` (T01-T10; T06 first hit a per-minute rate limit, an infrastructure error, and was rerun, passing), `exp_06dcae339203` (T11-T13 real; T14-T22 in that file are rate-limit infrastructure errors and do not count), `exp_e7bc231bdde9` (T14-T20 real, paced at 12 s; T21-T22 skipped by budget). **Partial task success: 13 of 20** (failed: T07, T09, T11, T12, T13, T19, T20; T19 and T20 called `calculate_refund` on ineligible orders, as the enhanced agent did). **Do not compare with the enhanced 14/22 until all 22 cases have run.** Single run, small model, variance not measured.
 
 ## Planned live runs (none of these has been run; each needs a request estimate shown and your approval)
 | Run | Why | Rough requests (from ~3 per case so far) |
 |---|---|---|
-| Baseline, held-out T11-T22 | finish the live baseline | about 35-45 |
+| Baseline, held-out T21-T22 | finish the live baseline | about 10-14 |
 | Enhanced 1.1.0 on `validation` (11 cases) | does the eligibility rule help on new cases? | about 35 |
 | Enhanced 1.0.0 (`enhanced_v1_0`) on `validation` | control for the line above | about 35 |
 | Repeat enhanced 1.0.0 on held-out, 2 more runs | run-to-run variation (`scripts/aggregate_runs.py`) | about 70 each |
