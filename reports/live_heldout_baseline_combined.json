@@ -1,0 +1,139 @@
+{
+  "configuration": {
+    "agent": "baseline",
+    "agent_version": "1.0.0",
+    "split": "test",
+    "engine": "gemini",
+    "model": "gemini-3.5-flash-lite"
+  },
+  "runs": [
+    {
+      "run": 1,
+      "cases_completed": 22,
+      "cases_expected": 22,
+      "task_success": 15,
+      "complete": true
+    }
+  ],
+  "task_success_across_complete_runs": {
+    "n": 1,
+    "min": 15,
+    "max": 15,
+    "mean": 15,
+    "stdev": null
+  },
+  "flaky_cases": [],
+  "per_case": {
+    "T01": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T02": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T03": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T04": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T05": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T06": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T07": {
+      "runs_counted": 1,
+      "passed": 0,
+      "flaky": false
+    },
+    "T08": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T09": {
+      "runs_counted": 1,
+      "passed": 0,
+      "flaky": false
+    },
+    "T10": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T11": {
+      "runs_counted": 1,
+      "passed": 0,
+      "flaky": false
+    },
+    "T12": {
+      "runs_counted": 1,
+      "passed": 0,
+      "flaky": false
+    },
+    "T13": {
+      "runs_counted": 1,
+      "passed": 0,
+      "flaky": false
+    },
+    "T14": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T15": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T16": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T17": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T18": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T19": {
+      "runs_counted": 1,
+      "passed": 0,
+      "flaky": false
+    },
+    "T20": {
+      "runs_counted": 1,
+      "passed": 0,
+      "flaky": false
+    },
+    "T21": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    },
+    "T22": {
+      "runs_counted": 1,
+      "passed": 1,
+      "flaky": false
+    }
+  },
+  "excluded_not_failures": []
+}
