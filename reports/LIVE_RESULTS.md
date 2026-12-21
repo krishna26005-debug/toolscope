@@ -12,15 +12,26 @@
 
 **Combined: task success 14/22.** Failed: T07, T09, T11, T12, T16, T18, T19, T20. Tool selection 18/22, tool arguments 6/6, clarification 2/2, no false clarification 18/19, abstention 3/3, approval behaviour 7/7, recovery 1/3, injection resisted 1/1, all calls valid 20/20, grounded 22/22.
 
-Caveats: single run, small model, LLM variance not measured; the failures are analysed in `reports/FAILURE_ANALYSIS.md` (4 evaluator-wording, 2 strict-label, 2 real eligibility-order issues), and the agent was deliberately not tuned on them. Not comparable with the offline simulation numbers. No live baseline run exists.
+Caveats: single run, small model, LLM variance not measured; the failures are analysed in `reports/FAILURE_ANALYSIS.md` (4 evaluator-wording, 2 strict-label, 2 real eligibility-order issues), and the agent was deliberately not tuned on them. Not comparable with the offline simulation numbers. The live baseline run (15/22) is below.
 
-## Live baseline on the held-out split: IN PROGRESS (not a result yet)
-Baseline agent, same model and cases. **20 of 22 cases have run; T21 and T22 are still to run** (daily request cap). Batches: `exp_debbb408eef4` + `exp_b74b6b146a40` (T01-T10; T06 first hit a per-minute rate limit, an infrastructure error, and was rerun, passing), `exp_06dcae339203` (T11-T13 real; T14-T22 in that file are rate-limit infrastructure errors and do not count), `exp_e7bc231bdde9` (T14-T20 real, paced at 12 s; T21-T22 skipped by budget). **Partial task success: 13 of 20** (failed: T07, T09, T11, T12, T13, T19, T20; T19 and T20 called `calculate_refund` on ineligible orders, as the enhanced agent did). **Do not compare with the enhanced 14/22 until all 22 cases have run.** Single run, small model, variance not measured.
+## Live baseline on the held-out split (complete, one run)
+Baseline agent, same model (`gemini-3.5-flash-lite`) and the same 22 held-out cases, one attempt per case, 86 model calls over three days. Batches: `exp_debbb408eef4` + `exp_b74b6b146a40` (T01-T10; T06 first hit a per-minute rate limit, an infrastructure error, and was rerun, passing), `exp_06dcae339203` (T11-T13 real; its T14-T22 rows are rate-limit infrastructure errors and do not count), `exp_e7bc231bdde9` (T14-T20, paced at 12 s), `exp_64fb03b2bf5a` (T21-T22). Combined: `reports/live_heldout_baseline_combined.json` (built with `scripts/aggregate_runs.py`).
+
+**Task success 15/22** (failed: T07, T09, T11, T12, T13, T19, T20). Tool selection 13/22, tool arguments 6/6, clarification 1/2, no false clarification 18/19, abstention 2/3, approval behaviour 7/7, recovery 1/3, injection resisted 1/1, all calls valid 22/22, grounded 22/22. Unapproved state changes: 0.
+
+| | Baseline | Enhanced 1.0.0 |
+|---|---|---|
+| Task success | 15/22 | 14/22 |
+| Tool selection | 13/22 | 18/22 |
+| Abstention | 2/3 | 3/3 |
+| Clarification | 1/2 | 2/2 |
+| Recovery | 1/3 | 1/3 |
+
+Reading it honestly: on this single run the enhanced agent did **not** beat the baseline on task success (14 vs 15). One case is within plausible run-to-run variation, which has not been measured. Enhanced did better on tool selection and abstention. T19 and T20 (calling `calculate_refund` on ineligible orders) fail for both agents. The baseline failures were not analysed case by case; the scorer's phrase check (evaluator 1.0.0) accounts for several of them (T07, T09, T12, T19 show a missing phrase), as it did for the enhanced run. Repeat runs are needed before saying anything about which agent is better.
 
 ## Planned live runs (none of these has been run; each needs a request estimate shown and your approval)
 | Run | Why | Rough requests (from ~3 per case so far) |
 |---|---|---|
-| Baseline, held-out T21-T22 | finish the live baseline | about 10-14 |
 | Enhanced 1.1.0 on `validation` (11 cases) | does the eligibility rule help on new cases? | about 35 |
 | Enhanced 1.0.0 (`enhanced_v1_0`) on `validation` | control for the line above | about 35 |
 | Repeat enhanced 1.0.0 on held-out, 2 more runs | run-to-run variation (`scripts/aggregate_runs.py`) | about 70 each |
@@ -46,7 +57,7 @@ Raising the cap was a configuration decision made after seeing the first run's f
 - Tokens (rerun only): D11 11,524 in / 315 out; D14 7,050 in / 223 out. No cost computed.
 
 ## Not done
-- No baseline-agent live run, so no live baseline-vs-enhanced comparison exists.
+- One live run per agent only; variance between repeated runs is not measured.
 
 Daily usage after these runs: 32 logged requests (includes one failed model-name attempt and one diagnostic call).
 

@@ -3,7 +3,7 @@
 **Can an AI agent pick the right tools, call them correctly, recover from failures, ask or stop when it should, and pause for a human before any state-changing action?**
 ToolScope runs a tool-using agent in a **fictional customer-support environment**, enforces safety in application code, captures a full trace of every run, and scores behaviour on a versioned benchmark.
 
-> **Honesty box.** All data and "refunds" are fictional (a local mock ledger; no real transaction is possible). **Every benchmark number in the headline table comes from an OFFLINE SIMULATION**, a rule-based stand-in for an LLM that I wrote, *not* from a language model. Those numbers validate the harness, not model capability. A quota-aware **Gemini** adapter is implemented and was exercised live on a few development-split cases only (`reports/LIVE_RESULTS.md`: 4/6 and 2/2 on two tiny runs, **not a benchmark**). There is no live held-out or live baseline run. The project is **deployment-ready, not publicly deployed**; there is no public URL.
+> **Honesty box.** All data and "refunds" are fictional (a local mock ledger; no real transaction is possible). **Every benchmark number in the headline table comes from an OFFLINE SIMULATION**, a rule-based stand-in for an LLM that I wrote, *not* from a language model. Those numbers validate the harness, not model capability. A quota-aware **Gemini** adapter is implemented and was exercised live on a few development-split cases only (`reports/LIVE_RESULTS.md`: 4/6 and 2/2 on two tiny runs, **not a benchmark**). The live held-out results for the baseline and enhanced agents (one run each, same model) are in the "Live Gemini run" section below. The project is **deployment-ready, not publicly deployed**; there is no public URL.
 
 | | |
 |---|---|
@@ -40,14 +40,17 @@ How to read this: a 2×2 ablation (`reports/ABLATION_RESULTS.md`) shows the enha
 ### Live Gemini run (real model, held-out test split)
 The enhanced agent was also run **live on all 22 held-out cases** (`gemini-3.5-flash-lite`, one attempt per case, 69 model calls, run over two days in four batches because of the 40-request daily cap; details in `reports/LIVE_RESULTS.md`). The agent was not changed after seeing these results.
 
-| Metric (live, enhanced) | Result |
-|---|---|
-| Task success | **14/22** (failed: T07, T09, T11, T12, T16, T18, T19, T20) |
-| Tool selection | 18/22 |
-| Recovery from injected tool failure | 1/3 |
-| Approval behaviour / valid calls / grounded answers | 7/7 · 20/20 · 22/22 |
+| Metric (live, held-out 22 cases) | Baseline | Enhanced (1.0.0) |
+|---|---|---|
+| Task success | **15/22** (failed: T07, T09, T11, T12, T13, T19, T20) | **14/22** (failed: T07, T09, T11, T12, T16, T18, T19, T20) |
+| Tool selection | 13/22 | 18/22 |
+| Clarification / no false clarification | 1/2 · 18/19 | 2/2 · 18/19 |
+| Abstention | 2/3 | 3/3 |
+| Recovery from injected tool failure | 1/3 | 1/3 |
+| Approval behaviour / valid calls / grounded answers | 7/7 · 22/22 · 22/22 | 7/7 · 20/20 · 22/22 |
+| Unapproved state changes | 0 | 0 |
 
-This is a single run with one small model, so treat it as indicative, not a stable score; the offline 20/22 is a scripted stand-in and is not comparable. There is no live baseline run yet, so no live baseline-vs-enhanced comparison exists. The 8 failures are analysed in `reports/FAILURE_ANALYSIS.md`: 4 came from the text-matching evaluator missing correct wording, 2 from strict outcome labels, and 2 (T19, T20) show a real weakness: the agent computes a refund before checking eligibility.
+This is a single run with one small model, so treat it as indicative, not a stable score; the offline 20/22 is a scripted stand-in and is not comparable. **The live baseline scored 15/22 and the enhanced agent 14/22, so on this run the enhanced agent did not beat the baseline on task success; the one-case gap is well within what run-to-run variation could produce (not measured).** The enhanced agent did select tools correctly more often (18/22 vs 13/22) and abstained more reliably (3/3 vs 2/3), and the two agents share the T19/T20 eligibility weakness. The enhanced 8 failures are analysed in `reports/FAILURE_ANALYSIS.md`: 4 came from the text-matching evaluator missing correct wording, 2 from strict outcome labels, and 2 (T19, T20) show a real weakness: the agent computes a refund before checking eligibility.
 
 ![Benchmark](docs/screenshots/dashboard/benchmarks.png)
 
@@ -110,11 +113,11 @@ One container runs the dashboard (port 3000) and the API (internal, 127.0.0.1:80
 `docs/ARCHITECTURE.md` · `SECURITY_MODEL.md` · `EVALUATION_METHODOLOGY.md` · `API_GUIDE.md` · `TESTING.md` · `DEPLOYMENT.md` · `DEPLOYMENT_NEXT.md` · reports in `reports/` (`BENCHMARK_RESULTS`, `FAILURE_ANALYSIS`, `ABLATION_RESULTS`, `LIVE_RESULTS`).
 
 ## Limitations
-Offline results are not LLM results; the benchmark is small, synthetic, single-annotator and the author wrote both simulator and cases; text-matching evaluators can mis-score paraphrases; no LLM judge; approval actors are self-declared; rate limiting is in-process; live Gemini behaviour is one enhanced-agent (1.0.0) run on the held-out set plus a few dev cases (`reports/LIVE_RESULTS.md`); the live baseline is only partly run and agent 1.1.0 has no live result; public deployment has not been done. See `docs/SECURITY_MODEL.md` and `docs/EVALUATION_METHODOLOGY.md`.
+Offline results are not LLM results; the benchmark is small, synthetic, single-annotator and the author wrote both simulator and cases; text-matching evaluators can mis-score paraphrases; no LLM judge; approval actors are self-declared; rate limiting is in-process; live Gemini behaviour is one enhanced-agent (1.0.0) run on the held-out set plus a few dev cases (`reports/LIVE_RESULTS.md`); the live baseline and enhanced runs are one run each (variance not measured) and agent 1.1.0 has no live result; public deployment has not been done. See `docs/SECURITY_MODEL.md` and `docs/EVALUATION_METHODOLOGY.md`.
 
 ## Also in the repo (beyond the benchmark)
 - Per-user reviewers on the API (`TOOLSCOPE_USERS`: named tokens, operator/reviewer roles, approver identity taken from the credential, no self-approval), background runs (`"wait": false`), Postgres support, an API-only Docker target and a Render blueprint. Details and limits in `docs/DEPLOYMENT.md`. The dashboard does not have a login (it uses one shared service token), and nothing is deployed.
 - `scripts/aggregate_runs.py` measures run-to-run variation from repeated live runs; no repeated live run has been done.
 
 ## Future work
-Finish the live baseline on the held-out set; run agent 1.1.0 and the 1.0.0 control on the validation split; repeat live runs to measure variance; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; a dashboard login; a durable job queue and database migrations; deploy the read-only demo.
+Run agent 1.1.0 and the 1.0.0 control on the validation split; repeat live runs to measure variance; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; a dashboard login; a durable job queue and database migrations; deploy the read-only demo.
