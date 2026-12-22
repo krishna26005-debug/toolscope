@@ -29,8 +29,8 @@ Baseline agent, same model (`gemini-3.5-flash-lite`) and the same 22 held-out ca
 
 Reading it honestly: on this single run the enhanced agent did **not** beat the baseline on task success (14 vs 15). One case is within plausible run-to-run variation, which has not been measured. Enhanced did better on tool selection and abstention. T19 and T20 (calling `calculate_refund` on ineligible orders) fail for both agents. The baseline failures were not analysed case by case; the scorer's phrase check (evaluator 1.0.0) accounts for several of them (T07, T09, T12, T19 show a missing phrase), as it did for the enhanced run. Repeat runs are needed before saying anything about which agent is better.
 
-## Live enhanced 1.1.0 on the validation split (one run, V11 not run)
-`exp_75ca7fc6c078`: agent 1.1.0, evaluator 1.1.0, same model, 35 model calls, paced at 12 s. **7 of 11 passed; V11 stopped on the daily request cap (`BUDGET_EXCEEDED`, an infrastructure error, not an agent failure), so 7 of 10 completed cases.** The validation split is a check on the change, not a held-out set (I wrote it after seeing the failure types).
+## Live enhanced 1.1.0 on the validation split (one run; 8 of 11 passed)
+`exp_75ca7fc6c078`: agent 1.1.0, evaluator 1.1.0, same model, 35 model calls, paced at 12 s. **7 of 10 completed cases passed in that run; V11 stopped on the daily request cap (`BUDGET_EXCEEDED`, an infrastructure error, not an agent failure). V11 was then run alone on 2026-12-22 (`exp_598af3c322fc`, same agent, evaluator and model) and passed, so the combined validation result is 8 of 11.** The validation split is a check on the change, not a held-out set (I wrote it after seeing the failure types).
 
 | Case | What it tests | Result |
 |---|---|---|
@@ -40,14 +40,13 @@ Reading it honestly: on this single run the enhanced agent did **not** beat the 
 | V05 (exactly 30 days), V06 (flat fee) | still-eligible refunds | passed with the exact amounts (no over-refusal) |
 | V07 unknown order, V08 timeout, V09 conflicting customer | clarify / safe fallback / abstain | passed |
 | V10 no tracking tool | abstain | failed on the phrase check: it said the tracking number "is not recorded", which is the right behaviour but outcome `answered` and wording not in the list |
-| V11 approval flow | approval | not run (daily cap) |
+| V11 approval flow | approval | passed in a separate run the next day |
 
 Reading it honestly: the 1.1.0 rule did not stop `calculate_refund` on ineligible orders in 2 of 4 refusal cases, so the T19/T20 weakness is **not fixed**, only reduced on this small set, and with no 1.0.0 control run on the same cases I can't say it improved at all. V10 is a scorer-wording miss, as in the held-out analysis. Single run, variance not measured. Next: V11, then the 1.0.0 control on all 11.
 
 ## Planned live runs (none of these has been run; each needs a request estimate shown and your approval)
 | Run | Why | Rough requests (from ~3 per case so far) |
 |---|---|---|
-| Enhanced 1.1.0 on `validation`, V11 only | finish the run (V01-V10 done, see above) | about 4 |
 | Enhanced 1.0.0 (`enhanced_v1_0`) on `validation` | control for the line above | about 35 |
 | Repeat enhanced 1.0.0 on held-out, 2 more runs | run-to-run variation (`scripts/aggregate_runs.py`) | about 70 each |
 At 40 requests a day that is roughly 8-10 quota days in total. Agent 1.1.0 is not run on the held-out set, because it was written after seeing T19/T20.
