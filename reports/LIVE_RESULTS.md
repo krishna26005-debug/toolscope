@@ -44,10 +44,26 @@ Reading it honestly: on this single run the enhanced agent did **not** beat the 
 
 Reading it honestly: the 1.1.0 rule did not stop `calculate_refund` on ineligible orders in 2 of 4 refusal cases, so the T19/T20 weakness is **not fixed**, only reduced on this small set, and with no 1.0.0 control run on the same cases I can't say it improved at all. V10 is a scorer-wording miss, as in the held-out analysis. Single run, variance not measured. Next: V11, then the 1.0.0 control on all 11.
 
+## Live 1.0.0 control on the validation split (one run; V10 and V11 not run)
+`exp_37ae2ac5c2db`: agent 1.0.0 (`enhanced_v1_0`, the prompt before rule 4a), evaluator 1.1.0, same model, 33 model calls. The daily request cap stopped it: **V10 errored on `BUDGET_EXCEEDED` and V11 was skipped (infrastructure, not agent failures)**, so only V01-V09 are comparable.
+
+| Case | 1.0.0 control | 1.1.0 |
+|---|---|---|
+| V01 (44 days, window 30) | failed: called `calculate_refund` | failed: called `calculate_refund` |
+| V02 (49 days, window 45) | failed: called `calculate_refund` | failed: called `calculate_refund` |
+| V03 (processing) | passed | passed |
+| V04 (final sale) | failed: outcome `abstained`, expected `answered` | passed |
+| V05 (exactly 30 days, still eligible) | failed: abstained, no `72.00` (over-refused) | passed |
+| V06 (flat fee) | passed | passed |
+| V07, V08, V09 | passed | passed |
+| **V01-V09 total** | **5/9** | **7/9** |
+
+Reading it honestly: the one thing the 1.1.0 rule was written to fix, calling `calculate_refund` on ineligible orders (V01, V02), is **identical in both versions: both fail both cases**. The 2-case gap comes from V04 and V05, where 1.0.0 abstained instead of answering; that looks like 1.1.0 being more decisive (and not over-refusing the boundary case), not a fix of the refund-arithmetic problem, and with one run each and temperature-0 noise I would not read it as a proven improvement. V10 and V11 still need a control run (about 10 requests).
+
 ## Planned live runs (none of these has been run; each needs a request estimate shown and your approval)
 | Run | Why | Rough requests (from ~3 per case so far) |
 |---|---|---|
-| Enhanced 1.0.0 (`enhanced_v1_0`) on `validation` | control for the line above | about 35 |
+| Enhanced 1.0.0 (`enhanced_v1_0`) on `validation`, V10-V11 only | finish the control (V01-V09 done, see above) | about 10 |
 | Repeat enhanced 1.0.0 on held-out, 2 more runs | run-to-run variation (`scripts/aggregate_runs.py`) | about 70 each |
 At 40 requests a day that is roughly 8-10 quota days in total. Agent 1.1.0 is not run on the held-out set, because it was written after seeing T19/T20.
 
