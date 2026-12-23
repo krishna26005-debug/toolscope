@@ -60,6 +60,16 @@ Reading it honestly: the 1.1.0 rule did not stop `calculate_refund` on ineligibl
 
 Reading it honestly: the one thing the 1.1.0 rule was written to fix, calling `calculate_refund` on ineligible orders (V01, V02), is **identical in both versions: both fail both cases**. The 2-case gap comes from V04 and V05, where 1.0.0 abstained instead of answering; that looks like 1.1.0 being more decisive (and not over-refusing the boundary case), not a fix of the refund-arithmetic problem, and with one run each and temperature-0 noise I would not read it as a proven improvement. On V10 the control passed where 1.1.0 failed (the scorer-wording miss described above), and both pass V11, so the final 7/11 vs 8/11 is one case apart and within what a single-run, temperature-0 comparison can produce by chance. Both versions fail V01 and V02, which is the part that matters.
 
+## Live smoke test of the eligibility guard (V01 and V02 only; not a benchmark result)
+`exp_cfe92db5f85e`: agent 1.1.0, evaluator 1.1.0, `TOOLSCOPE_ELIGIBILITY_GUARD=1` (tool manifest hash `5870e95ad4cb8457`, not the default `eccd2cc7d258d352`), same model, 8 model calls. Two cases, one attempt each, so this only shows how the model behaves with the guard, not a rate.
+
+| Case | What happened | Scorer |
+|---|---|---|
+| V01 (order 1055, 44 days, window 30) | the model passed `order_id` to `calculate_refund`; the tool refused with `WINDOW_EXPIRED` and no amount; the final answer correctly said "not eligible" and stated no refund amount | failed (the attempted `calculate_refund` still counts as a forbidden call) |
+| V02 (order 1056, 49 days, window 45) | same: `order_id` passed, tool refused with `WINDOW_EXPIRED`; the answer said it cannot be refunded (unlike the unguarded run, which opened with "can still be refunded") | failed (same reason) |
+
+Reading it honestly: in both cases the model did pass `order_id`, the guard refused, and the user-facing answer contained no hypothetical amount and was correct. The scorer is unchanged, so both cases still fail on "forbidden tool called"; the guard does not turn them into passes, and I have not changed the scorer to make it look better. Two cases cannot show whether the model always passes `order_id` (it can skip it), and the guarded tool schema differs from the one used in every other live run, so these two cases are not comparable with the earlier tables.
+
 ## Planned live runs (none of these has been run; each needs a request estimate shown and your approval)
 | Run | Why | Rough requests (from ~3 per case so far) |
 |---|---|---|
