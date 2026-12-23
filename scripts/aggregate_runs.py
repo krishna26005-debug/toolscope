@@ -42,7 +42,9 @@ def aggregate(groups: list[list[str]], directory: Path = EXPERIMENTS) -> dict:
     for g in groups:
         batches = [load(i, directory) for i in g]
         for b in batches:
-            key = (b["agent"], b["agent_config"].get("version"), b["split"], b["engine"], b["model"])
+            # agent id is not part of the key: "enhanced_v1_0" is the same configuration as the original "enhanced" 1.0.0 (same agent_config).
+            # Files saved before evaluator versions were recorded were scored with 1.0.0. The tool manifest must match too (guard on/off).
+            key = (b["agent_config"].get("name"), b["agent_config"].get("version"), b.get("evaluator_version", "1.0.0"), b.get("tool_manifest_hash"), b["split"], b["engine"], b["model"])
             if ident is None:
                 ident = key
             elif key != ident:
@@ -61,7 +63,7 @@ def aggregate(groups: list[list[str]], directory: Path = EXPERIMENTS) -> dict:
         outcomes = [bool(r[c]["metrics"].get("task_success")) for r in runs if c in r and r[c]["status"] == "completed"]
         per_case[c] = {"runs_counted": len(outcomes), "passed": sum(outcomes), "flaky": 0 < sum(outcomes) < len(outcomes)}
     complete = [p["task_success"] for p in per_run if p["complete"]]
-    return {"configuration": dict(zip(("agent", "agent_version", "split", "engine", "model"), ident)), "runs": per_run,
+    return {"configuration": dict(zip(("agent", "agent_version", "evaluator_version", "tool_manifest_hash", "split", "engine", "model"), ident)), "runs": per_run,
             "task_success_across_complete_runs": {"n": len(complete), "min": min(complete) if complete else None, "max": max(complete) if complete else None,
                                                   "mean": round(statistics.mean(complete), 2) if complete else None,
                                                   "stdev": round(statistics.stdev(complete), 2) if len(complete) > 1 else None},

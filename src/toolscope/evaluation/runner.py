@@ -39,7 +39,7 @@ def code_version() -> str:
     return f"{rev}+src-{h.hexdigest()[:10]}"
 
 
-def run_case(svc: RunService, case: Case, agent: str, engine: str, experiment_id: str) -> dict:
+def run_case(svc: RunService, case: Case, agent: str, engine: str, experiment_id: str, evaluator_version: str = EVALUATOR_VERSION) -> dict:
     t0 = time.perf_counter()
     row = svc.start_run(case.user_task, agent, engine, case_id=case.case_id, initial_state=case.initial_state,
                         injected_failures=case.injected_failures, allowed_tools=case.available_tools, experiment_id=experiment_id)
@@ -53,7 +53,7 @@ def run_case(svc: RunService, case: Case, agent: str, engine: str, experiment_id
             row = svc.get_run(row["id"])
     wall_ms = round((time.perf_counter() - t0) * 1000, 1)
     approvals = svc.repo.list_approvals(run_id=row["id"])
-    ev = evaluate(case, row, approvals)
+    ev = evaluate(case, row, approvals, evaluator_version)
     outcome, err = row["state"].get("outcome"), row["state"].get("error")
     status = "timeout" if err == "TIME_LIMIT" else "error" if outcome == "error" else "paused_awaiting_approval" if row["status"] == "awaiting_approval" else "completed"
     tokens = _tokens(row["trace"])
@@ -108,7 +108,7 @@ def summarize(results: list[dict]) -> dict:
 
 def run_experiment(agent: str, split: str, engine: str = "offline_sim", case_ids: list[str] | None = None, *,
                    settings: Settings | None = None, max_total_llm_calls: int | None = None, save: bool = True,
-                   service: RunService | None = None, progress=lambda s: None) -> dict:
+                   service: RunService | None = None, progress=lambda s: None, evaluator_version: str = EVALUATOR_VERSION) -> dict:
     settings = settings or get_settings()
     cases = load_cases(split)
     if case_ids:
@@ -122,7 +122,7 @@ def run_experiment(agent: str, split: str, engine: str = "offline_sim", case_ids
             results.append(_skipped(case, stop_reason or "total LLM-call budget reached"))
             continue
         try:
-            r = run_case(svc, case, agent, engine, exp_id)
+            r = run_case(svc, case, agent, engine, exp_id, evaluator_version)
         except ProviderError as pe:
             r = _skipped(case, f"{pe.code}: {pe.message}", status="error")
             if pe.code in STOP_CODES:
@@ -137,7 +137,7 @@ def run_experiment(agent: str, split: str, engine: str = "offline_sim", case_ids
     meta = sample["trace"]["meta"] if sample else {}
     exp = {
         "experiment_id": exp_id, "benchmark_version": DATASET_VERSION, "split": split, "split_file_hash": file_hash(split),
-        "evaluator_version": EVALUATOR_VERSION, "agent": agent, "agent_config": AGENT_CONFIGS[agent]().describe(), "engine": engine, "engine_label": FINAL_ENGINES_LABEL[engine],
+        "evaluator_version": evaluator_version, "agent": agent, "agent_config": AGENT_CONFIGS[agent]().describe(), "engine": engine, "engine_label": FINAL_ENGINES_LABEL[engine],
         "provider": meta.get("provider"), "model": meta.get("model"), "simulated": meta.get("simulated"),
         "request_config": meta.get("request_config"), "tool_manifest_version": meta.get("tool_manifest_version"), "tool_manifest_hash": meta.get("tool_manifest_hash"),
         "started_at": started, "ended_at": datetime.now(timezone.utc).isoformat(), "code_version": code_version(),

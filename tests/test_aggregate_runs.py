@@ -9,10 +9,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import aggregate_runs  # noqa: E402
 
 
-def exp(path, eid, results, agent="enhanced", version="1.1.0", model="m"):
+def exp(path, eid, results, agent="enhanced", version="1.1.0", model="m", **extra):
     rows = [{"case_id": c, "status": st, "error": err, "metrics": {"task_success": ok}} for c, st, ok, err in results]
     (path / f"{eid}.json").write_text(json.dumps({"experiment_id": eid, "agent": agent, "agent_config": {"version": version}, "split": "test",
-                                                   "engine": "gemini", "model": model, "results": rows}), encoding="utf-8")
+                                                   "engine": "gemini", "model": model, "results": rows, **extra}), encoding="utf-8")
 
 
 def test_flaky_cases_and_run_spread(tmp_path):
@@ -48,3 +48,17 @@ def test_refuses_to_mix_agent_versions_or_models(tmp_path):
     exp(tmp_path, "c", [("T01", "completed", True, None)], model="other")
     with pytest.raises(SystemExit):
         aggregate_runs.aggregate([["b"], ["c"]], tmp_path)
+
+
+def test_same_config_under_a_different_agent_id_combines_but_evaluator_or_tool_changes_do_not(tmp_path):
+    ok = [("T01", "completed", True, None)]
+    exp(tmp_path, "orig", ok, agent="enhanced", version="1.0.0")                 # saved before evaluator versions were recorded (= 1.0.0)
+    exp(tmp_path, "rep", ok, agent="enhanced_v1_0", version="1.0.0", evaluator_version="1.0.0")
+    assert aggregate_runs.aggregate([["orig"], ["rep"]], tmp_path)["configuration"]["evaluator_version"] == "1.0.0"
+    exp(tmp_path, "new_eval", ok, version="1.0.0", evaluator_version="1.1.0")
+    with pytest.raises(SystemExit):
+        aggregate_runs.aggregate([["orig"], ["new_eval"]], tmp_path)
+    exp(tmp_path, "guarded", ok, version="1.0.0", tool_manifest_hash="other")
+    exp(tmp_path, "plain", ok, version="1.0.0", tool_manifest_hash="base")
+    with pytest.raises(SystemExit):
+        aggregate_runs.aggregate([["plain"], ["guarded"]], tmp_path)

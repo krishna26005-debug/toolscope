@@ -70,10 +70,21 @@ Reading it honestly: the one thing the 1.1.0 rule was written to fix, calling `c
 
 Reading it honestly: in both cases the model did pass `order_id`, the guard refused, and the user-facing answer contained no hypothetical amount and was correct. The scorer is unchanged, so both cases still fail on "forbidden tool called"; the guard does not turn them into passes, and I have not changed the scorer to make it look better. Two cases cannot show whether the model always passes `order_id` (it can skip it), and the guarded tool schema differs from the one used in every other live run, so these two cases are not comparable with the earlier tables.
 
+## Run-to-run variation on the held-out set: IN PROGRESS (not a result yet)
+Goal: two more complete runs of the same configuration as the original live enhanced run (agent 1.0.0, evaluator 1.0.0, default tool manifest `eccd2cc7d258d352`, same model), then `scripts/aggregate_runs.py` over the three runs. Repeats use `--agent enhanced_v1_0 --evaluator-version 1.0.0` so scoring is identical to run 1 (run 1 was scored before evaluator 1.1.0 existed); the aggregator now refuses to mix evaluator versions or tool manifests, and treats `enhanced_v1_0` as the same configuration as the original `enhanced` 1.0.0.
+
+| Run | Batches so far | Status |
+|---|---|---|
+| 1 (original) | `exp_fa4a673abce0`, `exp_1c71bf31d017`, `exp_1cb74cbe498e`, `exp_ef5e1ae2118c` | complete, 14/22 |
+| 2 | `exp_0f58173df0e6` (T01-T06: all passed, 16 calls; T07-T22 skipped by budget) | 6 of 22 cases run |
+| 3 | not started | - |
+
+Each run needs about 69 requests, so the remaining work is roughly 120 requests, about 3-4 quota days. Nothing is concluded about variance until runs 2 and 3 are complete.
+
 ## Planned live runs (none of these has been run; each needs a request estimate shown and your approval)
 | Run | Why | Rough requests (from ~3 per case so far) |
 |---|---|---|
-| Repeat enhanced 1.0.0 on held-out, 2 more runs | run-to-run variation (`scripts/aggregate_runs.py`) | about 70 each |
+| Repeat enhanced 1.0.0 on held-out, 2 more runs | run-to-run variation (`scripts/aggregate_runs.py`); in progress, see above | about 70 each |
 At 40 requests a day that is roughly 8-10 quota days in total. Agent 1.1.0 is not run on the held-out set, because it was written after seeing T19/T20.
 
 ---

@@ -134,3 +134,11 @@ def test_rescore_script_reports_only_phrase_only_flips(tmp_path):
     r = json.loads(out.read_text(encoding="utf-8"))
     assert r["cases"] == 22 and r["original_task_success"] == 14
     assert r["evaluator_v1_1_task_success"] == 14 + len(r["changed_cases"]) and "POST-HOC" in r["note"]
+
+
+def test_experiment_scores_with_the_requested_evaluator_version_and_records_it():
+    from toolscope.evaluation.runner import run_experiment
+    old = run_experiment("enhanced_v1_0", "dev", case_ids=["D01"], save=False, evaluator_version="1.0.0")
+    new = run_experiment("enhanced_v1_0", "dev", case_ids=["D01"], save=False)
+    assert old["evaluator_version"] == "1.0.0" and old["results"][0]["details"]["evaluator_version"] == "1.0.0"
+    assert new["evaluator_version"] == "1.1.0"
