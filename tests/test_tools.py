@@ -148,3 +148,64 @@ def test_manifest_hash_stable_and_versioned():
     a, b = default_registry(), default_registry()
     assert a.manifest_hash() == b.manifest_hash()
     assert all(d["version"] for d in a.describe())
+
+
+# ---- eligibility guard (opt-in calculate_refund 1.1.0) ------------------------------------------------------------------
+def _guarded():
+    return make_exec(registry=default_registry(eligibility_guard=True))
+
+
+def test_guard_is_off_by_default_and_manifest_is_unchanged():
+    base = default_registry()
+    spec = next(s for s in base.describe() if s["name"] == "calculate_refund")
+    assert spec["version"] == "1.0.0" and "order_id" not in spec["parameters"]["properties"]
+    ex, _ = make_exec()
+    assert run(ex, "calculate_refund", {"item_total": "120", "fee_percent": "15", "order_id": "1045"}).error.code == "INVALID_ARGUMENTS"
+    guarded = default_registry(eligibility_guard=True)
+    g = next(s for s in guarded.describe() if s["name"] == "calculate_refund")
+    assert g["version"] == "1.1.0" and "order_id" in g["parameters"]["properties"] and "order_id" not in g["parameters"].get("required", [])
+    assert guarded.manifest_hash() != base.manifest_hash()
+
+
+@pytest.mark.parametrize("order_id,code", [("1045", "WINDOW_EXPIRED"), ("1054", "WINDOW_EXPIRED"), ("1055", "WINDOW_EXPIRED"), ("1056", "WINDOW_EXPIRED"),
+                                           ("1057", "NOT_DELIVERED"), ("1058", "FINAL_SALE"), ("9999", "NOT_FOUND")])
+def test_guard_refuses_ineligible_orders_and_returns_no_amount(order_id, code):
+    ex, _ = _guarded()
+    r = run(ex, "calculate_refund", {"item_total": "100.00", "fee_percent": "15", "order_id": order_id})
+    assert r.status == "error" and r.error.code == code and r.output is None
+
+
+def test_guard_allows_eligible_orders_including_the_last_day_and_matches_unguarded_math():
+    ex, _ = _guarded()
+    last_day = run(ex, "calculate_refund", {"item_total": "80.00", "fee_percent": "10", "order_id": "1059"})   # exactly 30 days, window 30
+    assert last_day.status == "ok" and last_day.output["refund_amount"] == "72.00"
+    plain = make_exec()[0]
+    a = {"item_total": "120.00", "fee_percent": "15"}
+    assert run(ex, "calculate_refund", {**a, "order_id": "1042"}).output == run(plain, "calculate_refund", a).output
+    assert run(ex, "calculate_refund", a).status == "ok"                      # no order_id: hypothetical arithmetic still works
+    assert run(ex, "calculate_refund", {**a, "order_id": "12"}).error.code == "INVALID_ARGUMENTS"
+
+
+def test_guard_agrees_with_the_hard_check_for_every_fixture_order():
+    """The soft guard and prepare/execute share check_eligibility, so they can never disagree about an order."""
+    from toolscope.tools.handlers import ToolFailure, policy_max_refund
+    ex, w = _guarded()
+    assert len(w.orders) >= 19
+    for oid, order in w.orders.items():
+        try:
+            policy_max_refund(w, order, "customer_remorse")
+            hard = None
+        except ToolFailure as e:
+            hard = e.code
+        r = run(ex, "calculate_refund", {"item_total": "50.00", "order_id": oid})
+        assert (r.error.code if r.status == "error" else None) == hard, oid
+
+
+def test_service_uses_guarded_registry_only_when_the_setting_is_on():
+    from toolscope.service import RunService
+    from toolscope.storage.db import make_repo
+    from toolscope.utils.config import Settings
+    off = RunService(make_repo("sqlite://"), Settings(_env_file=None))
+    on = RunService(make_repo("sqlite://"), Settings(_env_file=None, toolscope_eligibility_guard=True))
+    assert off.registry.manifest_hash() != on.registry.manifest_hash()
+    assert off.registry.manifest_hash() == default_registry().manifest_hash()

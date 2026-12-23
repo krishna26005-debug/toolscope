@@ -9,7 +9,7 @@ ToolScope runs a tool-using agent in a **fictional customer-support environment*
 |---|---|
 | Public demo | none (not deployed). See `docs/DEPLOYMENT.md` |
 | GitHub | https://github.com/krishna26005-debug/toolscope |
-| Tests | 184 backend tests passed locally plus 5 Postgres tests that passed against a real Postgres 16 container (`python -m pytest`; the 5 skip without a database) · 10 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: last verified passing on `main` for commit `a913bd8` (tests, offline benchmark smoke, benchmark-sync check); a Postgres job was added afterwards and has not run yet · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
+| Tests | 195 backend tests passed locally plus 5 Postgres tests that passed against a real Postgres 16 container (`python -m pytest`; the 5 skip without a database) · 10 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: last verified passing on `main` for commit `a913bd8` (tests, offline benchmark smoke, benchmark-sync check); a Postgres job was added afterwards and has not run yet · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
 
 ![Overview](docs/screenshots/dashboard/overview.png)
 
@@ -59,6 +59,7 @@ The live run above stays as published. Afterwards I made three changes, each ver
 - **Agent 1.1.0** (default `enhanced`): refund eligibility (delivered, not final sale, within the window; the last day counts) must be decided before any refund arithmetic. This targets T19/T20. The exact 1.0.0 prompt is kept as `enhanced_v1_0`. **It has not been run live yet, so there is no evidence it fixes the problem.**
 - **Evaluator 1.1.0**: an explicit abstention, or plain failure wording (timeout, failing, malformed, "no ... available"), now satisfies the safe-failure phrase check on cases that expect it. Outcome labels, forbidden tools and amount checks are unchanged. A post-hoc re-score of the saved live results (`reports/live_heldout_enhanced_rescored_v1_1.json`, phrase check only) moves 14/22 to 18/22 (T09, T11, T12, T18). The original 14/22 remains the headline because the scorer was changed after the failures were seen.
 - **Validation split** (`benchmarks/validation`, 11 cases V01-V11, new fixture orders 1055-1060): written after the live run to check the two changes on cases that don't reuse the held-out orders. It is a check, not a second held-out set, because I knew the failure types when writing it. Offline, the simulator scores 10/11 enhanced and 5/11 baseline, which only shows the cases are wired correctly (the simulator ignores the prompt). Live: enhanced 1.1.0 ran on it once (`exp_75ca7fc6c078`): 8/11 passed (V11 hit the daily cap and was run alone the next day, `exp_598af3c322fc`), and the eligibility fix worked on 2 of 4 refusal cases (V01 and V02 still called `calculate_refund`). The 1.0.0 control (`exp_37ae2ac5c2db` + `exp_47cb699795b6`) scored 7/11 against 1.1.0's 8/11, but both versions fail V01 and V02 identically, so the refund-before-eligibility problem is not fixed; the gap is within single-run noise. Single runs; see `reports/LIVE_RESULTS.md`.
+- **Eligibility guard (opt-in, `TOOLSCOPE_ELIGIBILITY_GUARD=1`)**: because the prompt rule did not stop `calculate_refund` on ineligible orders (V01/V02 live), `calculate_refund` 1.1.0 takes an optional `order_id` and, when it is given, refuses ineligible orders with an error and **no amount** (`NOT_DELIVERED`, `FINAL_SALE`, `MIXED_CATEGORIES`, `WINDOW_EXPIRED`, `NOT_FOUND`). It reuses the same `check_eligibility` function as `prepare_refund` / `execute_mock_refund`, and a test checks the two agree for every fixture order. Honest limits: it is **off by default** (so recorded manifest hashes and results stay valid), it is a **soft** guard (the model can omit `order_id`), no refund was ever possible on an ineligible order because `prepare_refund` / `execute_mock_refund` always check, and it has **not been run live**. The benchmark scorer still counts an attempted `calculate_refund` as a forbidden call, so this guard would stop a hypothetical amount reaching the user but would not by itself change T19/T20/V01/V02 pass or fail.
 
 ## Operating modes
 | Mode | How | Label shown |
@@ -72,7 +73,7 @@ The live run above stays as published. Afterwards I made three changes, each ver
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-python -m pytest                                        # 184 tests (+5 Postgres tests that skip without a database), no key, no network
+python -m pytest                                        # 195 tests (+5 Postgres tests that skip without a database), no key, no network
 python scripts/run_benchmark.py --agent baseline --split test
 python scripts/run_benchmark.py --agent enhanced --split test
 python scripts/make_reports.py                          # regenerates reports/BENCHMARK_RESULTS.md
