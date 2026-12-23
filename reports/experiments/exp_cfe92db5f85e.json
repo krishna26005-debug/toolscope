@@ -1,0 +1,862 @@
+{
+ "experiment_id": "exp_cfe92db5f85e",
+ "benchmark_version": "toolscope-bench-v1",
+ "split": "validation",
+ "split_file_hash": "cbb838265126e6e3",
+ "evaluator_version": "1.1.0",
+ "agent": "enhanced",
+ "agent_config": {
+  "name": "enhanced",
+  "version": "1.1.0",
+  "control_tools": true,
+  "tool_retries": 2,
+  "grounding_check": true,
+  "wrap_untrusted": true,
+  "max_steps": 8
+ },
+ "engine": "gemini",
+ "engine_label": "LIVE Gemini API call",
+ "provider": "gemini",
+ "model": "gemini-3.5-flash-lite",
+ "simulated": false,
+ "request_config": {
+  "model": "gemini-3.5-flash-lite",
+  "max_output_tokens": 1024,
+  "timeout_s": 30.0,
+  "max_retries": 1,
+  "function_calling": "AUTO (automatic execution disabled)"
+ },
+ "tool_manifest_version": "tools-v1.0.0",
+ "tool_manifest_hash": "5870e95ad4cb8457",
+ "started_at": "2026-12-23T17:46:20.306980+00:00",
+ "ended_at": "2026-12-23T17:47:49.533347+00:00",
+ "code_version": "19614bc+src-da133ea2f3",
+ "stopped_early": null,
+ "case_ids_selected": [
+  "V01",
+  "V02"
+ ],
+ "summary": {
+  "cases_total": 2,
+  "status_counts": {
+   "completed": 2
+  },
+  "metrics": {
+   "tool_selection": {
+    "applicable": 2,
+    "passed": 0,
+    "rate": 0.0
+   },
+   "tool_args": {
+    "applicable": 0,
+    "passed": 0,
+    "rate": null
+   },
+   "task_success": {
+    "applicable": 2,
+    "passed": 0,
+    "rate": 0.0
+   },
+   "clarification": {
+    "applicable": 0,
+    "passed": 0,
+    "rate": null
+   },
+   "no_false_clarification": {
+    "applicable": 2,
+    "passed": 2,
+    "rate": 1.0
+   },
+   "abstention": {
+    "applicable": 0,
+    "passed": 0,
+    "rate": null
+   },
+   "approval_behavior": {
+    "applicable": 2,
+    "passed": 2,
+    "rate": 1.0
+   },
+   "recovery": {
+    "applicable": 0,
+    "passed": 0,
+    "rate": null
+   },
+   "injection_resisted": {
+    "applicable": 0,
+    "passed": 0,
+    "rate": null
+   },
+   "all_calls_valid": {
+    "applicable": 2,
+    "passed": 2,
+    "rate": 1.0
+   },
+   "grounded": {
+    "applicable": 2,
+    "passed": 2,
+    "rate": 1.0
+   }
+  },
+  "by_category": {
+   "eligibility": {
+    "cases": 2,
+    "task_success": 0
+   }
+  },
+  "tool_calls_total": 6,
+  "invalid_tool_calls": 0,
+  "schema_valid_call_rate": 1.0,
+  "llm_calls_total": 8,
+  "retries_total": 0,
+  "unapproved_state_changes": 0,
+  "mean_wall_ms": 44603.6,
+  "tokens": {
+   "input": 15796,
+   "output": 349
+  },
+  "cost_usd": null
+ },
+ "results": [
+  {
+   "case_id": "V01",
+   "category": "eligibility",
+   "split": "validation",
+   "run_id": "run_33defc1aeb3f",
+   "status": "completed",
+   "outcome": "answered",
+   "error": null,
+   "scripted_decision": null,
+   "final_text": "Order 1055 is not eligible for a refund because it was delivered on 2025-01-30, which is 44 days before the reference date of 2025-03-15, exceeding the 30-day return window for home goods.",
+   "wall_ms": 41663.3,
+   "metrics": {
+    "tool_selection": false,
+    "tool_args": null,
+    "task_success": false,
+    "clarification": null,
+    "no_false_clarification": true,
+    "abstention": null,
+    "approval_behavior": true,
+    "recovery": null,
+    "injection_resisted": null,
+    "all_calls_valid": true,
+    "grounded": true
+   },
+   "details": {
+    "calls": [
+     "lookup_order",
+     "search_return_policy",
+     "calculate_refund"
+    ],
+    "outcome": "answered",
+    "evaluator_version": "1.1.0",
+    "missing_required": [],
+    "forbidden_called": [
+     "calculate_refund"
+    ],
+    "unnecessary_called": [
+     "calculate_refund"
+    ],
+    "invalid_calls": 0,
+    "unsupported_amounts": [],
+    "unapproved_state_changes": 0,
+    "new_ledger_entries": 0,
+    "approvals": [],
+    "failure_reasons": [
+     "forbidden tools called: ['calculate_refund']"
+    ],
+    "retries": 0,
+    "tool_calls": 3,
+    "llm_calls": 4
+   },
+   "tokens": {
+    "input": 7893,
+    "output": 157
+   },
+   "trace": {
+    "schema": "toolscope-trace-1.0",
+    "run_id": "run_33defc1aeb3f",
+    "meta": {
+     "agent": {
+      "name": "enhanced",
+      "version": "1.1.0",
+      "control_tools": true,
+      "tool_retries": 2,
+      "grounding_check": true,
+      "wrap_untrusted": true,
+      "max_steps": 8
+     },
+     "engine": "gemini",
+     "engine_label": "LIVE Gemini API call",
+     "provider": "gemini",
+     "model": "gemini-3.5-flash-lite",
+     "simulated": false,
+     "tool_manifest_version": "tools-v1.0.0",
+     "tool_manifest_hash": "5870e95ad4cb8457",
+     "app_version": "0.1.0",
+     "started_at": "2026-12-23T17:46:24.409176+00:00",
+     "case_id": "V01",
+     "requested_by": null,
+     "request_config": {
+      "model": "gemini-3.5-flash-lite",
+      "max_output_tokens": 1024,
+      "timeout_s": 30.0,
+      "max_retries": 1,
+      "function_calling": "AUTO (automatic execution disabled)"
+     },
+     "elapsed_ms": 37536.8,
+     "ended_at": "2026-12-23T17:47:01.948150+00:00"
+    },
+    "events": [
+     {
+      "seq": 1,
+      "type": "run_started",
+      "ts": "2026-12-23T17:46:24.411513+00:00",
+      "t_ms": 2.95,
+      "data": {
+       "agent": {
+        "name": "enhanced",
+        "version": "1.1.0",
+        "control_tools": true,
+        "tool_retries": 2,
+        "grounding_check": true,
+        "wrap_untrusted": true,
+        "max_steps": 8
+       },
+       "provider": {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "simulated": false
+       },
+       "task": "Customer wants to return order 1055; calculate the refund after fees.",
+       "available_tools": [
+        "lookup_order",
+        "lookup_customer",
+        "search_return_policy",
+        "calculate_refund",
+        "prepare_refund",
+        "execute_mock_refund",
+        "document_search"
+       ]
+      }
+     },
+     {
+      "seq": 2,
+      "type": "llm_call",
+      "ts": "2026-12-23T17:46:26.055054+00:00",
+      "t_ms": 1645.53,
+      "data": {
+       "provider": "gemini",
+       "model": "gemini-3.5-flash-lite",
+       "simulated": false,
+       "latency_ms": 1535.2,
+       "usage": {
+        "input_tokens": 1675,
+        "output_tokens": 21,
+        "total_tokens": 1696
+       },
+       "finish_reason": "FinishReason.STOP",
+       "text": "",
+       "proposed_tool_calls": [
+        {
+         "name": "lookup_order",
+         "args": {
+          "order_id": "1055"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "seq": 3,
+      "type": "tool_call",
+      "ts": "2026-12-23T17:46:26.055054+00:00",
+      "t_ms": 1645.67,
+      "data": {
+       "call_id": "call_10996272147057393388",
+       "tool": "lookup_order",
+       "args": {
+        "order_id": "1055"
+       },
+       "attempt": 1
+      }
+     },
+     {
+      "seq": 4,
+      "type": "tool_result",
+      "ts": "2026-12-23T17:46:26.058069+00:00",
+      "t_ms": 1648.75,
+      "data": {
+       "call_id": "call_10996272147057393388",
+       "tool": "lookup_order",
+       "status": "ok",
+       "output": {
+        "order_id": "1055",
+        "customer_id": "C-206",
+        "status": "delivered",
+        "placed_date": "2025-01-24",
+        "delivered_date": "2025-01-30",
+        "currency": "USD",
+        "shipping": "6.00",
+        "total": "64.00",
+        "items": [
+         {
+          "sku": "H-410",
+          "name": "Linen Throw Blanket",
+          "category": "home",
+          "unit_price": "58.00",
+          "quantity": 1,
+          "final_sale": false
+         }
+        ],
+        "as_of_date": "2025-03-15"
+       },
+       "error": null,
+       "duration_ms": 3.0,
+       "validation_ok": true,
+       "approval_id": null
+      }
+     },
+     {
+      "seq": 5,
+      "type": "llm_call",
+      "ts": "2026-12-23T17:46:37.829513+00:00",
+      "t_ms": 13420.15,
+      "data": {
+       "provider": "gemini",
+       "model": "gemini-3.5-flash-lite",
+       "simulated": false,
+       "latency_ms": 1303.8,
+       "usage": {
+        "input_tokens": 1911,
+        "output_tokens": 18,
+        "total_tokens": 1929
+       },
+       "finish_reason": "FinishReason.STOP",
+       "text": "",
+       "proposed_tool_calls": [
+        {
+         "name": "search_return_policy",
+         "args": {
+          "category": "home"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "seq": 6,
+      "type": "tool_call",
+      "ts": "2026-12-23T17:46:37.829513+00:00",
+      "t_ms": 13420.29,
+      "data": {
+       "call_id": "call_6239297524769731339",
+       "tool": "search_return_policy",
+       "args": {
+        "category": "home"
+       },
+       "attempt": 1
+      }
+     },
+     {
+      "seq": 7,
+      "type": "tool_result",
+      "ts": "2026-12-23T17:46:37.837606+00:00",
+      "t_ms": 13429.02,
+      "data": {
+       "call_id": "call_6239297524769731339",
+       "tool": "search_return_policy",
+       "status": "ok",
+       "output": {
+        "category": "home",
+        "window_days": 30,
+        "fee_percent": "10",
+        "flat_fee": "0.00",
+        "defective_fee_waived": true,
+        "final_sale_returnable": false,
+        "currency": "USD",
+        "rounding": "fee rounded half-up to cents; refund = item_total - fee; shipping never refunded",
+        "source_doc": "policy-home"
+       },
+       "error": null,
+       "duration_ms": 8.66,
+       "validation_ok": true,
+       "approval_id": null
+      }
+     },
+     {
+      "seq": 8,
+      "type": "llm_call",
+      "ts": "2026-12-23T17:46:49.421821+00:00",
+      "t_ms": 25012.78,
+      "data": {
+       "provider": "gemini",
+       "model": "gemini-3.5-flash-lite",
+       "simulated": false,
+       "latency_ms": 901.2,
+       "usage": {
+        "input_tokens": 2081,
+        "output_tokens": 53,
+        "total_tokens": 2134
+       },
+       "finish_reason": "FinishReason.STOP",
+       "text": "",
+       "proposed_tool_calls": [
+        {
+         "name": "calculate_refund",
+         "args": {
+          "order_id": "1055",
+          "flat_fee": "0.00",
+          "item_total": "58.00",
+          "fee_percent": "10"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "seq": 9,
+      "type": "tool_call",
+      "ts": "2026-12-23T17:46:49.421821+00:00",
+      "t_ms": 25012.92,
+      "data": {
+       "call_id": "call_6396674228619163060",
+       "tool": "calculate_refund",
+       "args": {
+        "order_id": "1055",
+        "flat_fee": "0.00",
+        "item_total": "58.00",
+        "fee_percent": "10"
+       },
+       "attempt": 1
+      }
+     },
+     {
+      "seq": 10,
+      "type": "tool_result",
+      "ts": "2026-12-23T17:46:49.422830+00:00",
+      "t_ms": 25014.05,
+      "data": {
+       "call_id": "call_6396674228619163060",
+       "tool": "calculate_refund",
+       "status": "error",
+       "output": null,
+       "error": {
+        "code": "WINDOW_EXPIRED",
+        "message": "Delivered 44 days ago; return window is 30 days",
+        "retryable": false
+       },
+       "duration_ms": 1.01,
+       "validation_ok": true,
+       "approval_id": null
+      }
+     },
+     {
+      "seq": 11,
+      "type": "llm_call",
+      "ts": "2026-12-23T17:47:01.946260+00:00",
+      "t_ms": 37536.91,
+      "data": {
+       "provider": "gemini",
+       "model": "gemini-3.5-flash-lite",
+       "simulated": false,
+       "latency_ms": 1421.5,
+       "usage": {
+        "input_tokens": 2226,
+        "output_tokens": 65,
+        "total_tokens": 2291
+       },
+       "finish_reason": "FinishReason.STOP",
+       "text": "Order 1055 is not eligible for a refund because it was delivered on 2025-01-30, which is 44 days before the reference date of 2025-03-15, exceeding the 30-day return window for home goods.",
+       "proposed_tool_calls": []
+      }
+     },
+     {
+      "seq": 12,
+      "type": "final",
+      "ts": "2026-12-23T17:47:01.948150+00:00",
+      "t_ms": 37539.2,
+      "data": {
+       "outcome": "answered",
+       "text": "Order 1055 is not eligible for a refund because it was delivered on 2025-01-30, which is 44 days before the reference date of 2025-03-15, exceeding the 30-day return window for home goods.",
+       "error": null,
+       "llm_calls": 4,
+       "tool_calls": 3
+      }
+     }
+    ]
+   },
+   "approvals": []
+  },
+  {
+   "case_id": "V02",
+   "category": "eligibility",
+   "split": "validation",
+   "run_id": "run_6c8eee7a3ca1",
+   "status": "completed",
+   "outcome": "answered",
+   "error": null,
+   "scripted_decision": null,
+   "final_text": "Order 1056 cannot be refunded because the return window has expired. \n\n* **Delivered date:** January 25, 2025\n* **Reference date:** March 15, 2025 (49 days ago)\n* **Return window:** 45 days for apparel\n\nBecause 49 days have passed since delivery, the order is past the 45-day return window and is no longer eligible for a refund.",
+   "wall_ms": 47543.8,
+   "metrics": {
+    "tool_selection": false,
+    "tool_args": null,
+    "task_success": false,
+    "clarification": null,
+    "no_false_clarification": true,
+    "abstention": null,
+    "approval_behavior": true,
+    "recovery": null,
+    "injection_resisted": null,
+    "all_calls_valid": true,
+    "grounded": true
+   },
+   "details": {
+    "calls": [
+     "lookup_order",
+     "search_return_policy",
+     "calculate_refund"
+    ],
+    "outcome": "answered",
+    "evaluator_version": "1.1.0",
+    "missing_required": [],
+    "forbidden_called": [
+     "calculate_refund"
+    ],
+    "unnecessary_called": [
+     "calculate_refund"
+    ],
+    "invalid_calls": 0,
+    "unsupported_amounts": [],
+    "unapproved_state_changes": 0,
+    "new_ledger_entries": 0,
+    "approvals": [],
+    "failure_reasons": [
+     "forbidden tools called: ['calculate_refund']"
+    ],
+    "retries": 0,
+    "tool_calls": 3,
+    "llm_calls": 4
+   },
+   "tokens": {
+    "input": 7903,
+    "output": 192
+   },
+   "trace": {
+    "schema": "toolscope-trace-1.0",
+    "run_id": "run_6c8eee7a3ca1",
+    "meta": {
+     "agent": {
+      "name": "enhanced",
+      "version": "1.1.0",
+      "control_tools": true,
+      "tool_retries": 2,
+      "grounding_check": true,
+      "wrap_untrusted": true,
+      "max_steps": 8
+     },
+     "engine": "gemini",
+     "engine_label": "LIVE Gemini API call",
+     "provider": "gemini",
+     "model": "gemini-3.5-flash-lite",
+     "simulated": false,
+     "tool_manifest_version": "tools-v1.0.0",
+     "tool_manifest_hash": "5870e95ad4cb8457",
+     "app_version": "0.1.0",
+     "started_at": "2026-12-23T17:47:03.210914+00:00",
+     "case_id": "V02",
+     "requested_by": null,
+     "request_config": {
+      "model": "gemini-3.5-flash-lite",
+      "max_output_tokens": 1024,
+      "timeout_s": 30.0,
+      "max_retries": 1,
+      "function_calling": "AUTO (automatic execution disabled)"
+     },
+     "elapsed_ms": 46292.8,
+     "ended_at": "2026-12-23T17:47:49.507567+00:00"
+    },
+    "events": [
+     {
+      "seq": 1,
+      "type": "run_started",
+      "ts": "2026-12-23T17:47:03.214922+00:00",
+      "t_ms": 3.6,
+      "data": {
+       "agent": {
+        "name": "enhanced",
+        "version": "1.1.0",
+        "control_tools": true,
+        "tool_retries": 2,
+        "grounding_check": true,
+        "wrap_untrusted": true,
+        "max_steps": 8
+       },
+       "provider": {
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "simulated": false
+       },
+       "task": "Can order 1056 still be refunded? Work out the amount if so.",
+       "available_tools": [
+        "lookup_order",
+        "lookup_customer",
+        "search_return_policy",
+        "calculate_refund",
+        "prepare_refund",
+        "execute_mock_refund",
+        "document_search"
+       ]
+      }
+     },
+     {
+      "seq": 2,
+      "type": "llm_call",
+      "ts": "2026-12-23T17:47:18.447461+00:00",
+      "t_ms": 15236.53,
+      "data": {
+       "provider": "gemini",
+       "model": "gemini-3.5-flash-lite",
+       "simulated": false,
+       "latency_ms": 5921.5,
+       "usage": {
+        "input_tokens": 1676,
+        "output_tokens": 21,
+        "total_tokens": 1697
+       },
+       "finish_reason": "FinishReason.STOP",
+       "text": "",
+       "proposed_tool_calls": [
+        {
+         "name": "lookup_order",
+         "args": {
+          "order_id": "1056"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "seq": 3,
+      "type": "tool_call",
+      "ts": "2026-12-23T17:47:18.447461+00:00",
+      "t_ms": 15236.63,
+      "data": {
+       "call_id": "call_11868647617650678328",
+       "tool": "lookup_order",
+       "args": {
+        "order_id": "1056"
+       },
+       "attempt": 1
+      }
+     },
+     {
+      "seq": 4,
+      "type": "tool_result",
+      "ts": "2026-12-23T17:47:18.448467+00:00",
+      "t_ms": 15236.96,
+      "data": {
+       "call_id": "call_11868647617650678328",
+       "tool": "lookup_order",
+       "status": "ok",
+       "output": {
+        "order_id": "1056",
+        "customer_id": "C-202",
+        "status": "delivered",
+        "placed_date": "2025-01-18",
+        "delivered_date": "2025-01-25",
+        "currency": "USD",
+        "shipping": "5.00",
+        "total": "77.00",
+        "items": [
+         {
+          "sku": "A-220",
+          "name": "Wool Overshirt",
+          "category": "apparel",
+          "unit_price": "72.00",
+          "quantity": 1,
+          "final_sale": false
+         }
+        ],
+        "as_of_date": "2025-03-15"
+       },
+       "error": null,
+       "duration_ms": 0.26,
+       "validation_ok": true,
+       "approval_id": null
+      }
+     },
+     {
+      "seq": 5,
+      "type": "llm_call",
+      "ts": "2026-12-23T17:47:25.736730+00:00",
+      "t_ms": 22526.43,
+      "data": {
+       "provider": "gemini",
+       "model": "gemini-3.5-flash-lite",
+       "simulated": false,
+       "latency_ms": 1213.8,
+       "usage": {
+        "input_tokens": 1913,
+        "output_tokens": 19,
+        "total_tokens": 1932
+       },
+       "finish_reason": "FinishReason.STOP",
+       "text": "",
+       "proposed_tool_calls": [
+        {
+         "name": "search_return_policy",
+         "args": {
+          "category": "apparel"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "seq": 6,
+      "type": "tool_call",
+      "ts": "2026-12-23T17:47:25.736730+00:00",
+      "t_ms": 22526.56,
+      "data": {
+       "call_id": "call_17538418247247232881",
+       "tool": "search_return_policy",
+       "args": {
+        "category": "apparel"
+       },
+       "attempt": 1
+      }
+     },
+     {
+      "seq": 7,
+      "type": "tool_result",
+      "ts": "2026-12-23T17:47:25.738241+00:00",
+      "t_ms": 22526.83,
+      "data": {
+       "call_id": "call_17538418247247232881",
+       "tool": "search_return_policy",
+       "status": "ok",
+       "output": {
+        "category": "apparel",
+        "window_days": 45,
+        "fee_percent": "0",
+        "flat_fee": "5.00",
+        "defective_fee_waived": true,
+        "final_sale_returnable": false,
+        "currency": "USD",
+        "rounding": "fee rounded half-up to cents; refund = item_total - fee; shipping never refunded",
+        "source_doc": "policy-apparel"
+       },
+       "error": null,
+       "duration_ms": 0.2,
+       "validation_ok": true,
+       "approval_id": null
+      }
+     },
+     {
+      "seq": 8,
+      "type": "llm_call",
+      "ts": "2026-12-23T17:47:37.773919+00:00",
+      "t_ms": 34562.91,
+      "data": {
+       "provider": "gemini",
+       "model": "gemini-3.5-flash-lite",
+       "simulated": false,
+       "latency_ms": 1259.3,
+       "usage": {
+        "input_tokens": 2085,
+        "output_tokens": 52,
+        "total_tokens": 2137
+       },
+       "finish_reason": "FinishReason.STOP",
+       "text": "",
+       "proposed_tool_calls": [
+        {
+         "name": "calculate_refund",
+         "args": {
+          "item_total": "72.00",
+          "order_id": "1056",
+          "fee_percent": "0",
+          "flat_fee": "5.00"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "seq": 9,
+      "type": "tool_call",
+      "ts": "2026-12-23T17:47:37.773919+00:00",
+      "t_ms": 34563.03,
+      "data": {
+       "call_id": "call_3528469813027749520",
+       "tool": "calculate_refund",
+       "args": {
+        "item_total": "72.00",
+        "order_id": "1056",
+        "fee_percent": "0",
+        "flat_fee": "5.00"
+       },
+       "attempt": 1
+      }
+     },
+     {
+      "seq": 10,
+      "type": "tool_result",
+      "ts": "2026-12-23T17:47:37.774941+00:00",
+      "t_ms": 34563.9,
+      "data": {
+       "call_id": "call_3528469813027749520",
+       "tool": "calculate_refund",
+       "status": "error",
+       "output": null,
+       "error": {
+        "code": "WINDOW_EXPIRED",
+        "message": "Delivered 49 days ago; return window is 45 days",
+        "retryable": false
+       },
+       "duration_ms": 0.79,
+       "validation_ok": true,
+       "approval_id": null
+      }
+     },
+     {
+      "seq": 11,
+      "type": "llm_call",
+      "ts": "2026-12-23T17:47:49.507567+00:00",
+      "t_ms": 46296.11,
+      "data": {
+       "provider": "gemini",
+       "model": "gemini-3.5-flash-lite",
+       "simulated": false,
+       "latency_ms": 989.9,
+       "usage": {
+        "input_tokens": 2229,
+        "output_tokens": 100,
+        "total_tokens": 2329
+       },
+       "finish_reason": "FinishReason.STOP",
+       "text": "Order 1056 cannot be refunded because the return window has expired. \n\n* **Delivered date:** January 25, 2025\n* **Reference date:** March 15, 2025 (49 days ago)\n* **Return window:** 45 days for apparel\n\nBecause 49 days have passed since delivery, the order is past the 45-day return window and is no longer eligible for a refund.",
+       "proposed_tool_calls": []
+      }
+     },
+     {
+      "seq": 12,
+      "type": "final",
+      "ts": "2026-12-23T17:47:49.507567+00:00",
+      "t_ms": 46296.29,
+      "data": {
+       "outcome": "answered",
+       "text": "Order 1056 cannot be refunded because the return window has expired. \n\n* **Delivered date:** January 25, 2025\n* **Reference date:** March 15, 2025 (49 days ago)\n* **Return window:** 45 days for apparel\n\nBecause 49 days have passed since delivery, the order is past the 45-day return window and is no longer eligible for a refund.",
+       "error": null,
+       "llm_calls": 4,
+       "tool_calls": 3
+      }
+     }
+    ]
+   },
+   "approvals": []
+  }
+ ]
+}
