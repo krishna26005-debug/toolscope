@@ -24,6 +24,7 @@ ap.add_argument("--cases", nargs="*", help="Run only these case ids")
 ap.add_argument("--max-total-llm-calls", type=int, default=None)
 ap.add_argument("--approve-quota", type=int, default=0, help="Explicit approval: maximum live requests you accept for this run")
 ap.add_argument("--min-interval-s", type=float, default=12.0, help="Live only: minimum seconds between Gemini requests (pacing)")
+ap.add_argument("--evaluator-version", choices=["1.0.0", "1.1.0"], default=None, help="Score with this evaluator (default: current). Use 1.0.0 for repeats of runs that were scored with 1.0.0.")
 a = ap.parse_args()
 
 s = get_settings()
@@ -37,7 +38,9 @@ if a.engine == "gemini":
         a.max_total_llm_calls = a.approve_quota
     s.gemini_min_interval_s = a.min_interval_s
     print(f"[pacing] >= {a.min_interval_s}s between requests; the run stops at the first rate-limit error")
-exp = run_experiment(a.agent, a.split, a.engine, a.cases, max_total_llm_calls=a.max_total_llm_calls, progress=print)
+from toolscope.evaluation.evaluators import EVALUATOR_VERSION  # noqa: E402
+exp = run_experiment(a.agent, a.split, a.engine, a.cases, max_total_llm_calls=a.max_total_llm_calls, progress=print,
+                     evaluator_version=a.evaluator_version or EVALUATOR_VERSION)
 sm = exp["summary"]
 print(f"\nexperiment {exp['experiment_id']}  [{exp['engine_label']}]  provider={exp['provider']} model={exp['model']}")
 print(f"cases: {sm['cases_total']}  status: {sm['status_counts']}  stopped_early: {exp['stopped_early']}")
