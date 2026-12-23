@@ -28,7 +28,8 @@ class RunService:
     def __init__(self, repo: Repository, settings: Settings | None = None, clock: Clock | None = None,
                  registry: ToolRegistry | None = None, provider_override: LLMProvider | None = None, approval_ttl: int = 900):
         self.repo, self.settings = repo, settings or get_settings()
-        self.clock, self.registry = clock or Clock(), registry or default_registry()
+        self.clock = clock or Clock()
+        self.registry = registry or default_registry(eligibility_guard=self.settings.toolscope_eligibility_guard)
         self.approvals = ApprovalService(repo, self.clock, approval_ttl)
         self._provider_override = provider_override
         self._live_lock = threading.Lock()  # live Gemini runs are serialised so the daily-cap check-then-spend cannot race

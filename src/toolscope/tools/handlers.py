@@ -44,13 +44,18 @@ def search_return_policy(world: MockWorld, a: dict) -> dict:
 
 
 def calculate_refund(world: MockWorld, a: dict) -> dict:
+    if a.get("order_id"):   # only present in the guarded tool set (see registry.guarded_calculate_refund_spec)
+        order = world.orders.get(a["order_id"])
+        if not order:
+            raise ToolFailure("NOT_FOUND", f"Order {a['order_id']} not found")
+        check_eligibility(world, order)   # raises NOT_DELIVERED / FINAL_SALE / MIXED_CATEGORIES / WINDOW_EXPIRED: no amount is returned
     total, pct, flat = to_decimal(a["item_total"]), to_decimal(a["fee_percent"]), to_decimal(a["flat_fee"])
     fee, refund = compute_refund(total, pct, flat)
     return {"item_total": fmt(total), "fee_amount": fmt(fee), "refund_amount": fmt(refund), "currency": "USD"}
 
 
-def policy_max_refund(world: MockWorld, order: dict, reason: str) -> Decimal:
-    """Authoritative server-side refund ceiling for an order. Raises ToolFailure when ineligible."""
+def check_eligibility(world: MockWorld, order: dict) -> dict:
+    """Server-side eligibility for a refund. Returns the order's policy category; raises ToolFailure when ineligible."""
     if order["status"] != "delivered" or not order.get("delivered_date"):
         raise ToolFailure("NOT_DELIVERED", f"Order {order['order_id']} is '{order['status']}' and not eligible for refund")
     if any(i["final_sale"] for i in order["items"]):
@@ -62,6 +67,12 @@ def policy_max_refund(world: MockWorld, order: dict, reason: str) -> Decimal:
     days = (world.today - date.fromisoformat(order["delivered_date"])).days
     if days > cat["window_days"]:
         raise ToolFailure("WINDOW_EXPIRED", f"Delivered {days} days ago; return window is {cat['window_days']} days")
+    return cat
+
+
+def policy_max_refund(world: MockWorld, order: dict, reason: str) -> Decimal:
+    """Authoritative server-side refund ceiling for an order. Raises ToolFailure when ineligible."""
+    cat = check_eligibility(world, order)
     total = sum((to_decimal(i["unit_price"]) * i["quantity"] for i in order["items"]), Decimal(0))
     waived = reason == "defective" and world.policy["defective_fee_waived"]
     _, refund = compute_refund(total, Decimal(0) if waived else to_decimal(cat["fee_percent"]), Decimal(0) if waived else to_decimal(cat["flat_fee"]))

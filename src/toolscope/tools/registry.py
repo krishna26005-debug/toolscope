@@ -82,5 +82,16 @@ class ToolRegistry:
         return hashlib.sha256(blob).hexdigest()[:16]
 
 
-def default_registry() -> ToolRegistry:
-    return ToolRegistry()
+def default_registry(eligibility_guard: bool = False) -> ToolRegistry:
+    """eligibility_guard=True swaps in calculate_refund 1.1.0, which takes an optional order_id and refuses ineligible orders.
+
+    Off by default so the tool manifest (and every recorded experiment's manifest hash) is unchanged. It is a soft guard: it
+    only applies when the model passes order_id. The hard guarantee is prepare_refund / execute_mock_refund, which always check."""
+    specs = _build()
+    if eligibility_guard:
+        old = specs["calculate_refund"]
+        specs["calculate_refund"] = ToolSpec(
+            "calculate_refund", "1.1.0",
+            old.description + " If the calculation is for a specific order, pass order_id: ineligible orders (not delivered, final sale, mixed categories, or past the return window) are refused with an error and no amount.",
+            schemas.CalculateRefundForOrderArgs, old.output_model, old.handler)
+    return ToolRegistry(specs)

@@ -60,6 +60,17 @@ class CalculateRefundArgs(StrictArgs):
         return v
 
 
+class CalculateRefundForOrderArgs(CalculateRefundArgs):
+    order_id: Str = Field(default="", description="4-digit order number this calculation is for. Pass it whenever the calculation is for a specific order: the tool then refuses (returns an error and no amount) if the order is not eligible for a refund. Leave empty for a pure hypothetical calculation.")
+
+    @field_validator("order_id")
+    @classmethod
+    def _order(cls, v: str) -> str:
+        if v and not re.match(r"^\d{4}$", v):
+            raise ValueError("must be a 4-digit order number or empty")
+        return v
+
+
 Reason = Literal["customer_remorse", "defective", "wrong_item", "other"]
 
 
