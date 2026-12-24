@@ -76,10 +76,10 @@ Goal: two more complete runs of the same configuration as the original live enha
 | Run | Batches so far | Status |
 |---|---|---|
 | 1 (original) | `exp_fa4a673abce0`, `exp_1c71bf31d017`, `exp_1cb74cbe498e`, `exp_ef5e1ae2118c` | complete, 14/22 |
-| 2 | `exp_0f58173df0e6` (T01-T06: all passed, 16 calls; T07-T22 skipped by budget) | 6 of 22 cases run |
+| 2 | `exp_0f58173df0e6` (T01-T06, 16 calls), `exp_5d73cae44339` (T07-T16, 32 calls; T17-T22 skipped by budget) | 16 of 22 cases run: 12 passed so far; T12 passed here but failed in run 1 (the only difference so far), the other 15 cases agree with run 1 |
 | 3 | not started | - |
 
-Each run needs about 69 requests, so the remaining work is roughly 120 requests, about 3-4 quota days. Nothing is concluded about variance until runs 2 and 3 are complete.
+Remaining: run 2 needs T17-T22 (about 20 requests) and run 3 needs about 69, about 2-3 more quota days. Nothing is concluded about variance until runs 2 and 3 are complete.
 
 ## Planned live runs (none of these has been run; each needs a request estimate shown and your approval)
 | Run | Why | Rough requests (from ~3 per case so far) |
