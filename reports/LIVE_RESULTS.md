@@ -70,16 +70,16 @@ Reading it honestly: the one thing the 1.1.0 rule was written to fix, calling `c
 
 Reading it honestly: in both cases the model did pass `order_id`, the guard refused, and the user-facing answer contained no hypothetical amount and was correct. The scorer is unchanged, so both cases still fail on "forbidden tool called"; the guard does not turn them into passes, and I have not changed the scorer to make it look better. Two cases cannot show whether the model always passes `order_id` (it can skip it), and the guarded tool schema differs from the one used in every other live run, so these two cases are not comparable with the earlier tables.
 
-## Run-to-run variation on the held-out set: 2 of 3 runs complete
+## Run-to-run variation on the held-out set: 2 of 3 runs complete, run 3 in progress
 Goal: two more complete runs of the same configuration as the original live enhanced run (agent 1.0.0, evaluator 1.0.0, default tool manifest `eccd2cc7d258d352`, same model), then `scripts/aggregate_runs.py` over the three runs. Repeats use `--agent enhanced_v1_0 --evaluator-version 1.0.0` so scoring is identical to run 1 (run 1 was scored before evaluator 1.1.0 existed); the aggregator now refuses to mix evaluator versions or tool manifests, and treats `enhanced_v1_0` as the same configuration as the original `enhanced` 1.0.0.
 
 | Run | Batches so far | Status |
 |---|---|---|
 | 1 (original) | `exp_fa4a673abce0`, `exp_1c71bf31d017`, `exp_1cb74cbe498e`, `exp_ef5e1ae2118c` | complete, 14/22 |
 | 2 | `exp_0f58173df0e6` (T01-T06), `exp_5d73cae44339` (T07-T16), `exp_c906fb3c5430` (T17-T22) | complete, **15/22** (failed: T07, T09, T11, T16, T18, T19, T20) |
-| 3 | not started | - |
+| 3 | `exp_02407849254c` (T01-T05 passed, 15 calls; T06-T22 not run yet) | 5 of 22 cases run |
 
-**Two complete runs so far** (`reports/live_heldout_enhanced_variance.json`, built with `scripts/aggregate_runs.py`): task success 14/22 and 15/22 (mean 14.5). The runs differ on exactly one case, **T12** (failed in run 1, passed in run 2); the other 21 cases came out identically, including the same seven failures (T07, T09, T11, T16, T18, T19, T20). So with temperature 0 and the same prompt, the model was close to repeatable on this set, but not exactly: one case in 22 flipped. Two runs are too few to put a confidence interval on that, and T12 is one of the cases whose failure was a scorer-wording miss, so it is the kind of case that can flip on small wording differences. A third run (about 69 requests, 2 quota days) would be the next step; run 3 is not started.
+**Two complete runs so far** (`reports/live_heldout_enhanced_variance.json`, built with `scripts/aggregate_runs.py`): task success 14/22 and 15/22 (mean 14.5). The runs differ on exactly one case, **T12** (failed in run 1, passed in run 2); the other 21 cases came out identically, including the same seven failures (T07, T09, T11, T16, T18, T19, T20). So with temperature 0 and the same prompt, the model was close to repeatable on this set, but not exactly: one case in 22 flipped. Two runs are too few to put a confidence interval on that, and T12 is one of the cases whose failure was a scorer-wording miss, so it is the kind of case that can flip on small wording differences. A third run (about 69 requests, 2 quota days) would be the next step; run 3 is in progress (T01-T05 done, all passed).
 
 ## Planned live runs (none of these has been run; each needs a request estimate shown and your approval)
 | Run | Why | Rough requests (from ~3 per case so far) |
