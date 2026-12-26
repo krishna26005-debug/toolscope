@@ -12,7 +12,7 @@
 
 **Combined: task success 14/22.** Failed: T07, T09, T11, T12, T16, T18, T19, T20. Tool selection 18/22, tool arguments 6/6, clarification 2/2, no false clarification 18/19, abstention 3/3, approval behaviour 7/7, recovery 1/3, injection resisted 1/1, all calls valid 20/20, grounded 22/22.
 
-Caveats: single run, small model, LLM variance not measured; the failures are analysed in `reports/FAILURE_ANALYSIS.md` (4 evaluator-wording, 2 strict-label, 2 real eligibility-order issues), and the agent was deliberately not tuned on them. Not comparable with the offline simulation numbers. The live baseline run (15/22) is below.
+Caveats: small model; this table is the first of two complete runs (the repeat scored 15/22, see the variance section below); the failures are analysed in `reports/FAILURE_ANALYSIS.md` (4 evaluator-wording, 2 strict-label, 2 real eligibility-order issues), and the agent was deliberately not tuned on them. Not comparable with the offline simulation numbers. The live baseline run (15/22) is below.
 
 ## Live baseline on the held-out split (complete, one run)
 Baseline agent, same model (`gemini-3.5-flash-lite`) and the same 22 held-out cases, one attempt per case, 86 model calls over three days. Batches: `exp_debbb408eef4` + `exp_b74b6b146a40` (T01-T10; T06 first hit a per-minute rate limit, an infrastructure error, and was rerun, passing), `exp_06dcae339203` (T11-T13 real; its T14-T22 rows are rate-limit infrastructure errors and do not count), `exp_e7bc231bdde9` (T14-T20, paced at 12 s), `exp_64fb03b2bf5a` (T21-T22). Combined: `reports/live_heldout_baseline_combined.json` (built with `scripts/aggregate_runs.py`).
@@ -70,16 +70,16 @@ Reading it honestly: the one thing the 1.1.0 rule was written to fix, calling `c
 
 Reading it honestly: in both cases the model did pass `order_id`, the guard refused, and the user-facing answer contained no hypothetical amount and was correct. The scorer is unchanged, so both cases still fail on "forbidden tool called"; the guard does not turn them into passes, and I have not changed the scorer to make it look better. Two cases cannot show whether the model always passes `order_id` (it can skip it), and the guarded tool schema differs from the one used in every other live run, so these two cases are not comparable with the earlier tables.
 
-## Run-to-run variation on the held-out set: IN PROGRESS (not a result yet)
+## Run-to-run variation on the held-out set: 2 of 3 runs complete
 Goal: two more complete runs of the same configuration as the original live enhanced run (agent 1.0.0, evaluator 1.0.0, default tool manifest `eccd2cc7d258d352`, same model), then `scripts/aggregate_runs.py` over the three runs. Repeats use `--agent enhanced_v1_0 --evaluator-version 1.0.0` so scoring is identical to run 1 (run 1 was scored before evaluator 1.1.0 existed); the aggregator now refuses to mix evaluator versions or tool manifests, and treats `enhanced_v1_0` as the same configuration as the original `enhanced` 1.0.0.
 
 | Run | Batches so far | Status |
 |---|---|---|
 | 1 (original) | `exp_fa4a673abce0`, `exp_1c71bf31d017`, `exp_1cb74cbe498e`, `exp_ef5e1ae2118c` | complete, 14/22 |
-| 2 | `exp_0f58173df0e6` (T01-T06, 16 calls), `exp_5d73cae44339` (T07-T16, 32 calls; T17-T22 skipped by budget) | 16 of 22 cases run: 12 passed so far; T12 passed here but failed in run 1 (the only difference so far), the other 15 cases agree with run 1 |
+| 2 | `exp_0f58173df0e6` (T01-T06), `exp_5d73cae44339` (T07-T16), `exp_c906fb3c5430` (T17-T22) | complete, **15/22** (failed: T07, T09, T11, T16, T18, T19, T20) |
 | 3 | not started | - |
 
-Remaining: run 2 needs T17-T22 (about 20 requests) and run 3 needs about 69, about 2-3 more quota days. Nothing is concluded about variance until runs 2 and 3 are complete.
+**Two complete runs so far** (`reports/live_heldout_enhanced_variance.json`, built with `scripts/aggregate_runs.py`): task success 14/22 and 15/22 (mean 14.5). The runs differ on exactly one case, **T12** (failed in run 1, passed in run 2); the other 21 cases came out identically, including the same seven failures (T07, T09, T11, T16, T18, T19, T20). So with temperature 0 and the same prompt, the model was close to repeatable on this set, but not exactly: one case in 22 flipped. Two runs are too few to put a confidence interval on that, and T12 is one of the cases whose failure was a scorer-wording miss, so it is the kind of case that can flip on small wording differences. A third run (about 69 requests, 2 quota days) would be the next step; run 3 is not started.
 
 ## Planned live runs (none of these has been run; each needs a request estimate shown and your approval)
 | Run | Why | Rough requests (from ~3 per case so far) |
@@ -107,7 +107,7 @@ Raising the cap was a configuration decision made after seeing the first run's f
 - Tokens (rerun only): D11 11,524 in / 315 out; D14 7,050 in / 223 out. No cost computed.
 
 ## Not done
-- One live run per agent only; variance between repeated runs is not measured.
+- Variance is measured only for the enhanced 1.0.0 held-out run (2 runs: 14/22 and 15/22); the baseline and validation results are single runs.
 
 Daily usage after these runs: 32 logged requests (includes one failed model-name attempt and one diagnostic call).
 
