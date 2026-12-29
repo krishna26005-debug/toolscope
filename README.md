@@ -9,7 +9,7 @@ ToolScope runs a tool-using agent in a **fictional customer-support environment*
 |---|---|
 | Public demo | none (not deployed). See `docs/DEPLOYMENT.md` |
 | GitHub | https://github.com/krishna26005-debug/toolscope |
-| Tests | 195 backend tests passed locally plus 5 Postgres tests that passed against a real Postgres 16 container (`python -m pytest`; the 5 skip without a database) · 10 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: last verified passing on `main` for commit `a913bd8` (tests, offline benchmark smoke, benchmark-sync check); a Postgres job was added afterwards and has not run yet · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
+| Tests | 201 backend tests passed locally plus 5 Postgres tests that passed against a real Postgres 16 container (`python -m pytest`; the 5 skip without a database) · 16 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: last verified passing on `main` for commit `a913bd8` (tests, offline benchmark smoke, benchmark-sync check); a Postgres job was added afterwards and has not run yet · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
 
 ![Overview](docs/screenshots/dashboard/overview.png)
 
@@ -73,7 +73,7 @@ The live run above stays as published. Afterwards I made three changes, each ver
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-python -m pytest                                        # 195 tests (+5 Postgres tests that skip without a database), no key, no network
+python -m pytest                                        # 201 tests (+5 Postgres tests that skip without a database), no key, no network
 python scripts/run_benchmark.py --agent baseline --split test
 python scripts/run_benchmark.py --agent enhanced --split test
 python scripts/make_reports.py                          # regenerates reports/BENCHMARK_RESULTS.md
@@ -117,8 +117,8 @@ One container runs the dashboard (port 3000) and the API (internal, 127.0.0.1:80
 Offline results are not LLM results; the benchmark is small, synthetic, single-annotator and the author wrote both simulator and cases; text-matching evaluators can mis-score paraphrases; no LLM judge; approval actors are self-declared; rate limiting is in-process; live Gemini behaviour is one enhanced-agent (1.0.0) run on the held-out set plus a few dev cases (`reports/LIVE_RESULTS.md`); the live baseline and enhanced runs are one run each for the baseline and validation checks; the enhanced held-out run was repeated once (14/22 and 15/22, one flaky case, T12) and agent 1.1.0 has no live result; public deployment has not been done. See `docs/SECURITY_MODEL.md` and `docs/EVALUATION_METHODOLOGY.md`.
 
 ## Also in the repo (beyond the benchmark)
-- Per-user reviewers on the API (`TOOLSCOPE_USERS`: named tokens, operator/reviewer roles, approver identity taken from the credential, no self-approval), background runs (`"wait": false`), Postgres support, an API-only Docker target and a Render blueprint. Details and limits in `docs/DEPLOYMENT.md`. The dashboard does not have a login (it uses one shared service token), and nothing is deployed.
-- `scripts/aggregate_runs.py` measures run-to-run variation from repeated live runs; no repeated live run has been done.
+- Per-user reviewers on the API (`TOOLSCOPE_USERS`: named tokens, operator/reviewer roles, approver identity taken from the credential, no self-approval), background runs (`"wait": false`), Postgres support, an API-only Docker target and a Render blueprint. Details and limits in `docs/DEPLOYMENT.md`. The dashboard has an optional single-password login (`DASHBOARD_PASSWORD`; not per-user; see `docs/DEPLOYMENT.md`), and nothing is deployed.
+- `scripts/aggregate_runs.py` measures run-to-run variation from repeated live runs (enhanced 1.0.0 held-out: 14/22 and 15/22; a third run is in progress). Also: Alembic migrations (`scripts/migrate.py`, SQLite-tested), closing of runs interrupted by a restart, and a frontend CI job (typecheck, unit tests, production build).
 
 ## Future work
-Run agent 1.1.0 and the 1.0.0 control on the validation split; repeat live runs to measure variance; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; a dashboard login; a durable job queue and database migrations; deploy the read-only demo.
+Run agent 1.1.0 and the 1.0.0 control on the validation split; repeat live runs to measure variance; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; per-user dashboard accounts; a durable job queue (interrupted runs are closed, not resumed); migrations tested on Postgres; deploy the read-only demo.

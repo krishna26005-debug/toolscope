@@ -4,6 +4,7 @@ import type {
 } from './types'
 import { categoryLabel, outcomeLabel, toolLabel, truncate } from './format'
 import { mapEvent } from './trace-map'
+import { selectExperiments } from './select'
 
 /**
  * Every request goes to this app's own /api proxy (app/api/[...path]/route.ts).
@@ -36,6 +37,7 @@ async function request<T>(path: string, init?: { method?: 'GET' | 'POST'; body?:
   }
   if (!res.ok) {
     const e = json?.error
+    if (res.status === 401 && e?.code === 'UNAUTHENTICATED' && typeof window !== 'undefined') window.location.href = '/login'
     throw new ApiError(e?.code ?? `HTTP_${res.status}`, e?.message ?? 'The request failed.', res.status)
   }
   return json as T
@@ -237,7 +239,7 @@ export async function listExperiments(): Promise<RawExperimentListItem[]> {
 
 export async function getBenchmarks(): Promise<BenchmarkRow[]> {
   const list = await listExperiments()
-  const details = await Promise.all(list.slice(0, 12).map((x) => request<RawExperiment>(`experiments/${x.experiment_id}`)))
+  const details = await Promise.all(selectExperiments(list).map((x) => request<RawExperiment>(`experiments/${x.experiment_id}`)))
   const rows = details.map(mapExperiment)
   // The headline comparison: the latest offline baseline and enhanced runs on the held-out test split.
   for (const agent of ['baseline', 'enhanced'] as const) {

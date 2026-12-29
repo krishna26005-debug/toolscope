@@ -5,6 +5,9 @@
  * - Only an allowlist of read paths (GET) and three mutating paths (POST) is forwarded. Nothing else can be reached.
  * - The backend remains the security boundary (read-only public mode, token, rate limit, approval state machine).
  */
+import { cookies } from "next/headers";
+import { SESSION_COOKIE, authEnabled, verifySessionToken } from "@/lib/auth";
+
 export const dynamic = "force-dynamic";
 
 const BACKEND = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
@@ -28,6 +31,10 @@ async function forward(request: Request, { params }: { params: Promise<{ path: s
   const joined = path.join("/");
   const allowed = method === "GET" ? GET_ALLOWED : POST_ALLOWED;
   if (!allowed.some((re) => re.test(joined))) return err(404, "NOT_FOUND", "Unknown API path.");
+  // With dashboard login on, every proxied call (except the bare health check platforms poll) needs a valid session cookie.
+  if (authEnabled() && joined !== "health" && !(await verifySessionToken((await cookies()).get(SESSION_COOKIE)?.value))) {
+    return err(401, "UNAUTHENTICATED", "Sign in to use the dashboard.");
+  }
 
   const url = new URL(request.url);
   let body: string | undefined;

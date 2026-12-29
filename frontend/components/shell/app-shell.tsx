@@ -22,6 +22,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [mobileOpen])
 
+  if (pathname === '/login') return <>{children}</> // the sign-in page has no shell and loads no data
+
   return (
     <AppStateProvider>
       <div className="flex min-h-dvh gap-4 p-3 md:p-4">

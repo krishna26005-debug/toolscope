@@ -51,11 +51,12 @@ with sync_playwright() as pw:
     pg.goto(WEB + "/scenarios"); pg.wait_for_load_state("networkidle")
     pg.get_by_role("radio", name="Offline").click()
     pg.get_by_role("button", name=lambda n: n.startswith("D11")).click() if False else pg.get_by_text("Process the refund for order 1042", exact=False).first.click()
-    before = len(get("/runs")["runs"])
+    before = {r["run_id"] for r in get("/runs")["runs"]}   # ids, not a count: /runs is capped at 100 rows
     pg.get_by_role("button", name="Run scenario").click()
     pg.get_by_role("button", name="Approve mock refund").wait_for(timeout=30000)
     runs = get("/runs")["runs"]
-    check("a real run was created in the backend", len(runs) == before + 1, runs[0]["run_id"])
+    new = [r["run_id"] for r in runs if r["run_id"] not in before]
+    check("a real run was created in the backend", len(new) == 1, new[0] if new else "")
     check("run paused awaiting approval (backend)", runs[0]["status"] == "awaiting_approval", runs[0]["status"])
     pg.screenshot(path=str(OUT / "scenarios_awaiting_approval.png"), full_page=True)
     ap = [a for a in get("/approvals")["approvals"] if a["run_id"] == runs[0]["run_id"]][0]

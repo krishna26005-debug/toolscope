@@ -36,6 +36,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <FictionBadge />
         <RunModeSwitch />
         <ConnectionStatus />
+        <SignOut />
       </div>
     </header>
   )
@@ -184,5 +185,28 @@ function ConnectionStatus() {
         </div>
       )}
     </div>
+  )
+}
+
+function SignOut() {
+  const [required, setRequired] = useState(false)
+  useEffect(() => {
+    fetch('/api/auth/session', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => setRequired(!!j.authRequired && !!j.authenticated))
+      .catch(() => {})
+  }, [])
+  if (!required) return null
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await fetch('/api/auth/logout', { method: 'POST' })
+        window.location.href = '/login'
+      }}
+      className="rounded-full border border-border bg-card/60 px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+    >
+      Sign out
+    </button>
   )
 }

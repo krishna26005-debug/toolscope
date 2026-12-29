@@ -1,0 +1,2 @@
+# Optional: schema migrations (python scripts/migrate.py upgrade). Not needed to run the app.
+alembic>=1.13,<2

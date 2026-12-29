@@ -5,7 +5,7 @@ Run everything (no API key, no network, zero Gemini quota):
 pip install -r requirements-dev.txt
 python -m pytest
 ```
-**Result of the last full run (2026-12-16, Windows 11, Python 3.11.9): 195 backend tests passed, 0 failed, 5 skipped (`test_postgres.py`, needs a database). The same 5 passed against a real Postgres 16 container (including 6 concurrent approvals recording one refund). Dashboard: 10 unit tests (`npm test` in `frontend/`) and 49 browser checks (`python scripts/qa_frontend.py`, offline mode only, no Gemini calls).**
+**Result of the last full run (2026-12-29, Windows 11, Python 3.11.9): 201 backend tests passed, 0 failed, 5 skipped (`test_postgres.py`, needs a database). The same 5 passed against a real Postgres 16 container (including 6 concurrent approvals recording one refund). Dashboard: 16 unit tests (`npm test` in `frontend/`) and 49 browser checks (`python scripts/qa_frontend.py`, offline mode only, no Gemini calls).**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -18,13 +18,14 @@ python -m pytest
 | `test_security.py` | 17 | redaction, settings never expose keys, repo contains no key patterns, no network/shell in tools, injection-obeying model still blocked, arbitrary tool names |
 | `test_v11.py` | 20 | agent 1.0.0 prompt frozen and 1.1.0 differs only in rule 4, evaluator 1.0/1.1 phrase rules, validation split labels recomputed from fixtures and policy, post-hoc rescore |
 | `test_auth_async.py` | 17 | per-user tokens and roles, actor from credential, no self-approval, bad config stops startup, background runs (202, approval, failure record, BUSY, live still gated) |
+| `test_migrations.py` | 3 | Alembic: upgrade creates exactly the model schema (no drift), downgrade/upgrade round trip, an app-created database can be stamped without touching data (SQLite only) |
 | `test_aggregate_runs.py` | 4 | variance tool: flaky cases, infrastructure errors not counted as failures, batches joined, mixed configurations refused |
 | `test_postgres.py` | 5 | real Postgres: round trip, approval executes once, 6 concurrent approvals, background run (skipped without `TOOLSCOPE_TEST_POSTGRES_URL`) |
 | `test_api.py` | 17 | health, listings, run/trace/approval flow, validation, no label leaks, live disabled, public read-only, token, rate-limit, body size |
 
 ## What the tests do not prove
 - Unit tests use a mocked Gemini client. Real Gemini behaviour was observed only through the manually run live experiments in `reports/LIVE_RESULTS.md`, not by an automated test.
-- The dashboard is covered by 10 unit tests and a browser script (`scripts/qa_frontend.py`) that checks pages render, values match the API, and the approval flow works; neither judges visual design.
+- The dashboard is covered by 16 unit tests and a browser script (`scripts/qa_frontend.py`) that checks pages render, values match the API, and the approval flow works; neither judges visual design.
 - Security tests are examples, not proof of security.
 
 ## Manual / script verification commands

@@ -122,6 +122,29 @@ class RunService:
         threading.Thread(target=work, name=f"run-{run_id}", daemon=True).start()
         return self.repo.get_run(run_id)
 
+    def recover_interrupted_runs(self, grace_s: float | None = None) -> list[str]:
+        """Background runs are in-process threads, so a restart leaves their placeholder row stuck at 'running' forever.
+        Mark such rows as a visible, safe error (no action was taken: a run only changes state through an approval, which is
+        recorded separately). Only rows older than the grace period are touched, so a run that another server process sharing
+        the same database is still working on is left alone. Returns the ids that were closed."""
+        grace = grace_s if grace_s is not None else self.settings.toolscope_max_run_seconds * 2 + 30
+        now, closed = datetime.now(timezone.utc), []
+        for row in self.repo.list_runs(limit=500):
+            if row["status"] != "running":
+                continue
+            started = (row.get("meta") or {}).get("started_at")
+            try:
+                age = (now - datetime.fromisoformat(started)).total_seconds() if started else grace + 1
+            except ValueError:
+                age = grace + 1
+            if age <= grace:
+                continue
+            state = RunState(run_id=row["id"], status="completed", outcome="error", error="INTERRUPTED",
+                             final_text="The server restarted before this run finished (INTERRUPTED); no action was taken.")
+            self.repo.save_run({"id": row["id"], "status": "completed", "outcome": "error", "state": state.model_dump(mode="json")})
+            closed.append(row["id"])
+        return closed
+
     def decide(self, run_id: str, approval_id: str, decision: str, action_hash: str, actor: str, reason: str | None = None) -> dict:
         row = self.repo.get_run(run_id)
         if not row:

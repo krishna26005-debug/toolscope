@@ -150,3 +150,27 @@ def test_live_background_run_is_still_refused_when_live_is_disabled(tmp_path):
     c = make(tmp_path, users="")
     r = c.post("/runs", json={"scenario_id": "D04", "engine": "gemini", "wait": False})
     assert r.status_code == 403 and r.json()["error"]["code"] == "LIVE_DISABLED"
+
+
+def test_restart_closes_stale_background_runs_but_leaves_fresh_and_finished_ones(tmp_path):
+    from datetime import datetime, timedelta, timezone
+    from toolscope.models import RunState
+    from toolscope.service import RunService
+    from toolscope.storage.db import make_repo
+    from toolscope.utils.config import Settings
+    repo = make_repo(f"sqlite:///{(tmp_path / 'r.db').as_posix()}")
+    svc = RunService(repo, Settings(_env_file=None))
+    now = datetime.now(timezone.utc)
+
+    def put(rid, status, age_s):
+        st = RunState(run_id=rid, status=status, messages=[])
+        repo.save_run({"id": rid, "agent": "enhanced", "engine": "offline_sim", "status": status, "outcome": None, "task": "t", "state": st.model_dump(mode="json"),
+                       "world": {}, "trace": {}, "meta": {"started_at": (now - timedelta(seconds=age_s)).isoformat()}, "allowed_tools": []})
+    put("stale", "running", 3600)
+    put("fresh", "running", 5)
+    put("done", "completed", 3600)
+    assert svc.recover_interrupted_runs() == ["stale"]
+    s = repo.get_run("stale")
+    assert s["status"] == "completed" and s["outcome"] == "error" and s["state"]["error"] == "INTERRUPTED" and "no action was taken" in s["state"]["final_text"]
+    assert repo.get_run("fresh")["status"] == "running" and repo.get_run("done")["outcome"] is None
+    assert svc.recover_interrupted_runs() == []          # idempotent

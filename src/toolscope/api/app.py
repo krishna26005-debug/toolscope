@@ -107,6 +107,7 @@ def create_app(settings: Settings | None = None, repo: Repository | None = None)
     settings = settings or get_settings()
     repo = repo or make_repo(settings.toolscope_db_url)
     svc = RunService(repo, settings)
+    svc.recover_interrupted_runs()  # runs left "running" by a previous process cannot finish; close them visibly
     users = load_users(settings)  # raises on a malformed TOOLSCOPE_USERS: fail closed at startup
     app = FastAPI(title="ToolScope API", version=__version__,
                   description="Mock customer-support tool-use agent platform. Fictional data only; no real actions.")
