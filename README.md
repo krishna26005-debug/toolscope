@@ -9,7 +9,7 @@ ToolScope runs a tool-using agent in a **fictional customer-support environment*
 |---|---|
 | Public demo | none (not deployed). See `docs/DEPLOYMENT.md` |
 | GitHub | https://github.com/krishna26005-debug/toolscope |
-| Tests | 201 backend tests passed locally plus 5 Postgres tests that passed against a real Postgres 16 container (`python -m pytest`; the 5 skip without a database) · 16 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: last verified passing on `main` for commit `a913bd8` (tests, offline benchmark smoke, benchmark-sync check); a Postgres job was added afterwards and has not run yet · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
+| Tests | 201 backend tests passed locally plus 6 Postgres tests that passed against a real Postgres 16 container, including the Alembic migrations (`python -m pytest`; the 6 skip without a database) · 16 dashboard unit tests (`npm test` in `frontend/`) · 49 browser checks (`python scripts/qa_frontend.py`) · GitHub Actions: last verified passing on `main` for commit `a913bd8` (tests, offline benchmark smoke, benchmark-sync check); a Postgres job was added afterwards and has not run yet · Docker: image builds and serves the dashboard + API locally in read-only public-demo mode (no key inside) |
 
 ![Overview](docs/screenshots/dashboard/overview.png)
 
@@ -73,7 +73,7 @@ The live run above stays as published. Afterwards I made three changes, each ver
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-python -m pytest                                        # 201 tests (+5 Postgres tests that skip without a database), no key, no network
+python -m pytest                                        # 201 tests (+6 Postgres tests that skip without a database), no key, no network
 python scripts/run_benchmark.py --agent baseline --split test
 python scripts/run_benchmark.py --agent enhanced --split test
 python scripts/make_reports.py                          # regenerates reports/BENCHMARK_RESULTS.md
@@ -118,7 +118,7 @@ Offline results are not LLM results; the benchmark is small, synthetic, single-a
 
 ## Also in the repo (beyond the benchmark)
 - Per-user reviewers on the API (`TOOLSCOPE_USERS`: named tokens, operator/reviewer roles, approver identity taken from the credential, no self-approval), background runs (`"wait": false`), Postgres support, an API-only Docker target and a Render blueprint. Details and limits in `docs/DEPLOYMENT.md`. The dashboard has an optional single-password login (`DASHBOARD_PASSWORD`; not per-user; see `docs/DEPLOYMENT.md`), and nothing is deployed.
-- `scripts/aggregate_runs.py` measures run-to-run variation from repeated live runs (enhanced 1.0.0 held-out: 14/22 and 15/22; a third run is in progress). Also: Alembic migrations (`scripts/migrate.py`, SQLite-tested), closing of runs interrupted by a restart, and a frontend CI job (typecheck, unit tests, production build).
+- `scripts/aggregate_runs.py` measures run-to-run variation from repeated live runs (enhanced 1.0.0 held-out: 14/22 and 15/22; a third run is in progress). Also: Alembic migrations (`scripts/migrate.py`, tested on SQLite and on Postgres 16), closing of runs interrupted by a restart, and a frontend CI job (typecheck, unit tests, production build).
 
 ## Future work
-Run agent 1.1.0 and the 1.0.0 control on the validation split; repeat live runs to measure variance; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; per-user dashboard accounts; a durable job queue (interrupted runs are closed, not resumed); migrations tested on Postgres; deploy the read-only demo.
+Run agent 1.1.0 and the 1.0.0 control on the validation split; repeat live runs to measure variance; replace brittle simulator regexes with recorded real-model runs; add an LLM judge with a human-agreement check; larger benchmark with a second annotator; per-user dashboard accounts; a durable job queue (interrupted runs are closed, not resumed); deploy the read-only demo.

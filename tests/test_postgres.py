@@ -78,3 +78,39 @@ def test_background_run_on_postgres(pg):
     while time.time() < end and svc.get_run(row["id"])["status"] == "running":
         time.sleep(0.1)
     assert svc.get_run(row["id"])["outcome"] == "answered"
+
+
+def test_migrations_build_exactly_the_model_schema_on_postgres():
+    """Runs the Alembic migrations in a throwaway schema (so the other tests' tables are untouched) and checks for drift."""
+    pytest.importorskip("alembic")
+    import uuid
+
+    from alembic import command
+    from alembic.autogenerate import compare_metadata
+    from alembic.runtime.migration import MigrationContext
+    from sqlalchemy import create_engine, inspect
+    from sqlalchemy.engine import make_url
+
+    from toolscope.storage import migrate
+    from toolscope.storage.db import Base
+
+    schema = "mig_" + uuid.uuid4().hex[:10]
+    admin = create_engine(URL)
+    with admin.begin() as c:
+        c.execute(sql(f'CREATE SCHEMA "{schema}"'))
+    scoped = make_url(URL).update_query_dict({"options": f"-csearch_path={schema}"}).render_as_string(hide_password=False)
+    eng = create_engine(scoped)
+    try:
+        migrate.upgrade(scoped)
+        assert set(inspect(eng).get_table_names(schema=schema)) == {"runs", "approvals", "alembic_version"}
+        assert migrate.current_revision(eng) == "0001"
+        with eng.connect() as conn:
+            ctx = MigrationContext.configure(conn, opts={"compare_type": True})
+            assert compare_metadata(ctx, Base.metadata) == []           # no drift between migrations and models
+        command.downgrade(migrate._config(scoped), "base")
+        assert set(inspect(eng).get_table_names(schema=schema)) <= {"alembic_version"}
+    finally:
+        eng.dispose()
+        with admin.begin() as c:
+            c.execute(sql(f'DROP SCHEMA "{schema}" CASCADE'))
+        admin.dispose()

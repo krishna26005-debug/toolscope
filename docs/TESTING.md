@@ -5,7 +5,7 @@ Run everything (no API key, no network, zero Gemini quota):
 pip install -r requirements-dev.txt
 python -m pytest
 ```
-**Result of the last full run (2026-12-29, Windows 11, Python 3.11.9): 201 backend tests passed, 0 failed, 5 skipped (`test_postgres.py`, needs a database). The same 5 passed against a real Postgres 16 container (including 6 concurrent approvals recording one refund). Dashboard: 16 unit tests (`npm test` in `frontend/`) and 49 browser checks (`python scripts/qa_frontend.py`, offline mode only, no Gemini calls).**
+**Result of the last full run (2026-12-29, Windows 11, Python 3.11.9): 201 backend tests passed, 0 failed, 6 skipped (`test_postgres.py`, needs a database). The same 6 passed against a real Postgres 16 container (including 6 concurrent approvals recording one refund and the Alembic migrations in a throwaway schema). Dashboard: 16 unit tests (`npm test` in `frontend/`) and 49 browser checks (`python scripts/qa_frontend.py`, offline mode only, no Gemini calls).**
 
 | File | Tests | Covers |
 |---|---|---|
@@ -20,7 +20,7 @@ python -m pytest
 | `test_auth_async.py` | 17 | per-user tokens and roles, actor from credential, no self-approval, bad config stops startup, background runs (202, approval, failure record, BUSY, live still gated) |
 | `test_migrations.py` | 3 | Alembic: upgrade creates exactly the model schema (no drift), downgrade/upgrade round trip, an app-created database can be stamped without touching data (SQLite only) |
 | `test_aggregate_runs.py` | 4 | variance tool: flaky cases, infrastructure errors not counted as failures, batches joined, mixed configurations refused |
-| `test_postgres.py` | 5 | real Postgres: round trip, approval executes once, 6 concurrent approvals, background run (skipped without `TOOLSCOPE_TEST_POSTGRES_URL`) |
+| `test_postgres.py` | 6 | real Postgres: round trip, approval executes once, 6 concurrent approvals, background run, Alembic migrations with a no-drift check (skipped without `TOOLSCOPE_TEST_POSTGRES_URL`) |
 | `test_api.py` | 17 | health, listings, run/trace/approval flow, validation, no label leaks, live disabled, public read-only, token, rate-limit, body size |
 
 ## What the tests do not prove
